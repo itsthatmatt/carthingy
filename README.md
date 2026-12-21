@@ -17,6 +17,28 @@ Thingy is a desk companion for the Spotify Car Thing. A little robot lives in a 
 ![The five looks](docs/looks.png)
 ![The characters in each look](docs/characters.png)
 
+## See it move
+
+| Free throw into the trash can | DJ while music plays |
+| --- | --- |
+| ![Thingy throws a paper ball](docs/freethrow.gif) | ![Thingy at the DJ decks](docs/dj.gif) |
+
+| The five looks, 8-bit to HD | Some of the avatars |
+| --- | --- |
+| ![The five looks in turn](docs/looks.gif) | ![Six of the avatars in turn](docs/avatars.gif) |
+
+The same clips are in [docs/video](docs/video) as MP4 files.
+
+## Screens
+
+| Music | Focus timer |
+| --- | --- |
+| ![Music tab](docs/music.png) | ![Focus timer tab](docs/timer.png) |
+
+| Christmas, HD look | Halloween, 64-bit look |
+| --- | --- |
+| ![Christmas decorations](docs/christmas.png) | ![Halloween decorations](docs/halloween.png) |
+
 ## What you need
 
 - A Spotify Car Thing with firmware that DeskThing supports (for example Thing Labs).
