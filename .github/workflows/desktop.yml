@@ -49,6 +49,15 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/desktop-v')
         uses: softprops/action-gh-release@v2
         with:
+          name: Thingy desktop ${{ github.ref_name }}
+          body: |
+            Thingy as a small window on your computer. A Car Thing is not necessary.
+
+            **Windows:** download `Thingy-...-windows-portable.exe` (runs without an install) or `Thingy-...-win-x64.exe` (installer). The app is not signed: at the blue Windows box, click **More info**, then **Run anyway**.
+
+            **macOS:** download the `arm64` disk image for Apple chips or the `x64` one for Intel. The app is not signed: right-click the app and select **Open**. The macOS version was built and started on a build machine, but no person has tested it on a Mac yet.
+
+            See [desktop/README.md](https://github.com/itsthatmatt/carthingy/blob/main/desktop/README.md) for the keys and for what works on each system.
           files: |
             desktop/release/*.exe
             desktop/release/*.dmg
