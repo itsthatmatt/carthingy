@@ -22,6 +22,8 @@ export const S = {
   lyrics: null as null | { title: string; lines: [number, string][]; diff: number },
   lyricOffset: 0, lyricAuto: false, lyricHow: '',                    // ms, set with the SYNC buttons on the Music tab, saved per song
   singAlong: localStorage.getItem('thingy.sing') !== '0',
+  vid: { r: 0, g: 0, b: 0, motion: 0, cut: 0, at: 0 },             // main color and change of the mirrored video
+  lineVibe: null as any, lineVibeUntil: 0,                        // a vibe from the lyric line that plays now
   pcMedia: false, musicAuto: false, pausedSince: 0,
   bits: (Number(localStorage.getItem('thingy.bits')) || 16) as 8 | 16 | 32 | 64 | 4096,
   view: (localStorage.getItem('thingy.view') === 'front' ? 'front' : 'depth') as 'front' | 'depth',   // front view, or the same room from a raised camera

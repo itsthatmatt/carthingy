@@ -1793,9 +1793,12 @@ const root: any = {};
     const mood = moodNow(), onPanel = S.tab !== 'home';
     const app = APPS[S.app] || APPS.other || { color: '#8b8b9a', prop: 'mug' };
     brain(performance.now(), mood, onPanel);
-    const vb = (S.music && S.music.playing && mood !== 'sleep' && !M.act) ? vibeOf(S.music.title) : null;
+    const nowV = performance.now();
+    // the lyric line that plays now wins for a few seconds; otherwise the song title sets the vibe
+    const vb = (S.music && S.music.playing && mood !== 'sleep' && !M.act) ? ((S.lineVibe && nowV < S.lineVibeUntil) ? S.lineVibe : vibeOf(S.music.title)) : null;
+    const vidOn = S.vid && S.music && S.music.playing && nowV - S.vid.at < 3000;
     const vdx = !vb ? 0 : vb.move === 'shake' ? (T % 2 ? 1 : -1) : vb.move === 'sway' ? Math.round(Math.sin(T / 2.5) * 2) : 0;
-    const bx = (onPanel ? 62 : 92) + Math.round(M.x) + vdx, by = DESK - BH + 8 - (depth ? BOTLIFT : 0);
+    const bx = (onPanel ? 62 : 92) + Math.round(M.x) + vdx, by = DESK - BH + 8 - (depth ? BOTLIFT : 0) - (vidOn && nowV - S.vid.cut < 260 && mood !== 'sleep' ? 3 : 0);   // a small jump on a scene change
     lastBot.x = bx; lastBot.y = by;
     skinOn(); drawBot(bx, by, mood, app.color); skinOff();
     if (depth) drawDepthDesk(bx);
@@ -1811,6 +1814,10 @@ const root: any = {};
     const nowE = performance.now();
     effects(nowE); decorations(); skinOn(); drawCtx(); drawHeld(); skinOff(); drawBall(nowE);
     if (vb) drawVibe(vb.kind, bx, by);
+    if (vidOn) {                                           // the room takes a little of the video's main color
+      const v = S.vid, q = k => Math.round(k / 16) * 16;
+      c.save(); c.globalCompositeOperation = 'screen'; c.fillStyle = 'rgba(' + q(v.r) + ',' + q(v.g) + ',' + q(v.b) + ',0.14)'; c.fillRect(0, 0, HI ? LW : LW, LH); c.restore();
+    }
     // warm lamp light and a soft vignette
     if ((S.bits || 16) !== 8) {           // 8-bit has no soft light: it would turn into brown blocks
       if (M.lampOn) {

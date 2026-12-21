@@ -1,3 +1,4 @@
+import { vibeOf } from './vibe';
 import { useEffect, useRef, useState } from 'react';
 import { DeskThing } from '@deskthing/client';
 import { DEVICE_CLIENT } from '@deskthing/types';
@@ -32,11 +33,44 @@ function Art({ url, seed }: { url?: string; seed: string }) {
 }
 
 /* ---------- video mirror (frames from the PC part) ---------- */
-const video = { img: null as HTMLImageElement | null, at: 0, subs: new Set<() => void>() };
+const video = { img: null as HTMLImageElement | ImageBitmap | null, at: 0, subs: new Set<() => void>() };
+// Each frame comes as a data: link. The old browser on the Car Thing keeps every picture that is loaded through an
+// Image element for a long time (about 0.4 MB each second). So the bytes are decoded with createImageBitmap, and
+// the picture before it is closed by hand, which frees its memory at once.
+const vidProbe = document.createElement('canvas'); vidProbe.width = 8; vidProbe.height = 4;
+const vidProbeCtx = vidProbe.getContext('2d')!; let vidPrev: Uint8ClampedArray | null = null;
+let vidBusy = false;
+function dataUrlBlob(url: string): Blob {
+  const k = url.indexOf(','), bin = atob(url.slice(k + 1)), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return new Blob([u], { type: (url.slice(5, k).split(';')[0]) || 'image/jpeg' });
+}
 function onFrame(url: string) {
-  const im = new Image();
-  im.onload = () => { video.img = im; const was = video.at; video.at = performance.now(); if (!was || video.at - was > 3000) changed(); video.subs.forEach(f => f()); };
-  im.src = url;
+  if (typeof createImageBitmap === 'function' && url.slice(0, 5) === 'data:') {
+    if (vidBusy) return;                                  // the frame before this one is still in work: skip this one
+    vidBusy = true;
+    let p: Promise<ImageBitmap>;
+    try { p = createImageBitmap(dataUrlBlob(url)); } catch (e) { vidBusy = false; return; }
+    p.then(bmp => { vidBusy = false; const old: any = video.img; gotFrame(bmp); if (old && old.close) old.close(); }, () => { vidBusy = false; });
+    return;
+  }
+  const im = new Image(); im.onload = () => gotFrame(im); im.src = url;
+}
+function gotFrame(im: any) {
+    video.img = im;
+    const was = video.at; video.at = performance.now(); if (!was || video.at - was > 3000) changed();
+    // main color and amount of change of the picture, for the room light and Thingy's moves
+    try {
+      vidProbeCtx.drawImage(im, 0, 0, 8, 4); const d = vidProbeCtx.getImageData(0, 0, 8, 4).data;
+      let r = 0, g = 0, b = 0, diff = 0;
+      for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; if (vidPrev) diff += Math.abs(d[i] - vidPrev[i]) + Math.abs(d[i + 1] - vidPrev[i + 1]) + Math.abs(d[i + 2] - vidPrev[i + 2]); }
+      const n = d.length / 4, motion = vidPrev ? diff / (n * 3 * 255) : 0;
+      if (!vidPrev) vidPrev = new Uint8ClampedArray(d.length); vidPrev.set(d);
+      const o = S.vid as any;
+      o.r += (r / n - o.r) * 0.3; o.g += (g / n - o.g) * 0.3; o.b += (b / n - o.b) * 0.3; o.motion += (motion - o.motion) * 0.4; o.at = video.at;
+      if (motion > 0.16) o.cut = video.at;                // a scene change
+    } catch (e) { /* a frame we can not read: no color cue */ }
+    video.subs.forEach(f => f());
 }
 const videoLive = () => !!video.img && performance.now() - video.at < 6000;   // hold a while, so a slow frame does not swap the layout
 // Draws each frame in the current look: 8-bit = 64 px wide with 4 shades per color,
@@ -119,6 +153,7 @@ function Scene() {
     let tick = 0, lastSec = performance.now();
     // logic runs on a timer (keeps going even when the page is not drawing)
     const logic = setInterval(() => {
+      { const ln = lyricNow(), lv = ln ? vibeOf(ln) : null; if (lv) { (S as any).lineVibe = lv; (S as any).lineVibeUntil = performance.now() + 7000; } }
       const now = performance.now();
       timerTick(now); contextTick(now); thoughtTick(now); musicTick(now);
       if (now - lastSec >= 1000) {
@@ -423,6 +458,7 @@ export default function App() {
     if (location.hash.includes('-sing')) setTimeout(showThought, 1700);
     if (location.hash.includes('-sing')) setTimeout(() => onMedia({ title: 'Test Song', artist: 'Test', source: 'YouTube Music', playing: true, pos: 5000, len: 200000 }), 1500);
     { const sm = location.hash.match(/-song-([a-z+]+)/); if (sm) setTimeout(() => onMedia({ title: sm[1].replace(/\+/g, ' '), artist: 'Test', source: 'YouTube', playing: true, pos: 4000, len: 200000 }), 1500); }
+    { const sm = location.hash.match(/-song-([a-z+]+)/), lm = location.hash.match(/-line-([a-z+]+)/); if (sm && lm) setTimeout(() => onLyrics({ title: sm[1].replace(/\+/g, ' '), lines: [[0, lm[1].replace(/\+/g, ' ')]] }), 1700); }
     if (location.hash.includes('-play')) setTimeout(() => onMedia({ title: 'Never Gonna Give You Up', artist: 'Rick Astley', album: 'Whenever You Need Somebody', source: 'YouTube Music', playing: true, pos: 43000, len: 213000 }), 1500);
     if (location.hash.includes('-depth')) S.view = 'depth';
     if (location.hash.includes('-front')) S.view = 'front';
