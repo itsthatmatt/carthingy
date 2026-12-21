@@ -1,3 +1,4 @@
+import { vibeOf } from './vibe';
 // One mutable store for the whole app. The scene reads it every frame;
 // React components re-render from it with useStore().
 import { useEffect, useReducer } from 'react';
@@ -124,6 +125,10 @@ export function onMedia(m: any) {
   S.pcMedia = true;
   const prev = S.music, art = m.art || (prev && prev.title === m.title ? prev.art : null);
   if (!m.title) { S.music = null; changed(); return; }
+  if (m.playing && (!prev || prev.title !== m.title)) {                   // a new song: a line about its title, if a word in it has a vibe
+    const v = vibeOf(m.title);
+    if (v) { S.thought = { kind: 'fun', text: v.say } as any; S.thoughtUntil = performance.now() + 9000; }
+  }
   // keep our running position unless the PC's differs by more than 1.5 s (a seek or a new song)
   const mine = prev && prev.title === m.title ? livePos() : -1e9, theirs = m.pos || 0;
   const keep = prev && prev.title === m.title && prev.playing === !!m.playing && Math.abs(mine - theirs) < 1500;

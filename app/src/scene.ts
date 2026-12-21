@@ -2,6 +2,7 @@
 // Same renderer as mockup/scene16.js (keep the two in sync).
 import { APPS } from './data';
 import { pcDate } from './clock';
+import { vibeOf } from './vibe';
 const root: any = {};
 /* Thingy 16-bit scene.
    Draws at 400x240 "game pixels" and scales 2x to the 800x480 screen.
@@ -655,6 +656,51 @@ const root: any = {};
     M.bx = X; M.by = Y;
   }
 
+
+  /* ---------- song vibe: small things in the air around the avatar, picked from words in the song title ---------- */
+  const VSPR = {
+    skull: ['.WWWWW.', 'WWWWWWW', 'WkkWkkW', 'WkkWkkW', 'WWWkWWW', '.WWWWW.', '.WkWkW.'],
+    bone: ['W.....W', 'WW...WW', '.WWWWW.', 'WW...WW', 'W.....W'],
+    heart: ['.RR.RR.', 'RRRRRRR', 'RRRRRRR', '.RRRRR.', '..RRR..', '...R...'],
+    flame: ['..O..', '.OO..', '.OYO.', 'OYYO.', 'OYYYO', '.OYO.'],
+    drop: ['..B..', '..B..', '.BBB.', 'BBWBB', '.BBB.'],
+    flake: ['W.W.W', '.WWW.', 'WWWWW', '.WWW.', 'W.W.W'],
+    star: ['..Y..', '..Y..', 'YYWYY', '..Y..', '..Y..'],
+    coin: ['.YYY.', 'YYOYY', 'YOYYY', 'YYOYY', '.YYY.'],
+    sun: ['Y.Y.Y', '.YYY.', 'YYWYY', '.YYY.', 'Y.Y.Y'],
+    note: ['..GGG', '..G.G', '..G..', 'GGG..', 'GGG..'],
+  };
+  const VCOL = { W: '#f4f0e6', k: '#16161e', R: '#ff4d6d', O: '#ff7a1a', Y: '#ffd23f', B: '#4db8ff', G: '#7dff9a' };
+  function vspr(name, x, y) {
+    const m = VSPR[name];
+    if (!HI) { for (let r = 0; r < m.length; r++) for (let q = 0; q < m[r].length; q++) { const ch = m[r][q]; if (ch !== '.') P(Math.round(x) + q, Math.round(y) + r, VCOL[ch]); } return; }
+    const cx = x + 3, cy = y + 3;                       // smooth looks: the same things as soft shapes
+    if (name === 'skull') { ell(cx, cy, 3.6, 3.2, VCOL.W); R(cx - 2, cy + 2, 4, 2.4, VCOL.W); ell(cx - 1.5, cy, 1, 1.2, VCOL.k); ell(cx + 1.5, cy, 1, 1.2, VCOL.k); }
+    else if (name === 'bone') { c.save(); c.translate(cx, cy); c.rotate(0.6); R(-3, -0.7, 6, 1.4, VCOL.W); for (const sx of [-3.2, 3.2]) for (const sy of [-1, 1]) ell(sx, sy, 1.2, 1.2, VCOL.W); c.restore(); }
+    else if (name === 'heart') { ell(cx - 1.6, cy - 1, 1.9, 1.9, VCOL.R); ell(cx + 1.6, cy - 1, 1.9, 1.9, VCOL.R); c.beginPath(); c.moveTo(cx - 3.3, cy - 0.2); c.lineTo(cx + 3.3, cy - 0.2); c.lineTo(cx, cy + 3.6); c.closePath(); c.fillStyle = VCOL.R; c.fill(); }
+    else if (name === 'flame') { ell(cx, cy + 1, 2.4, 3, VCOL.O); c.beginPath(); c.moveTo(cx - 2.2, cy); c.quadraticCurveTo(cx - 0.5, cy - 3, cx - 0.5, cy - 5); c.quadraticCurveTo(cx + 2.6, cy - 2, cx + 2.2, cy); c.closePath(); c.fillStyle = VCOL.O; c.fill(); ell(cx, cy + 1.6, 1.2, 1.7, VCOL.Y); }
+    else if (name === 'drop') { c.beginPath(); c.moveTo(cx, cy - 4); c.quadraticCurveTo(cx + 3, cy + 1, cx, cy + 2.6); c.quadraticCurveTo(cx - 3, cy + 1, cx, cy - 4); c.fillStyle = VCOL.B; c.fill(); }
+    else if (name === 'flake') { for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; ln(cx - Math.cos(a) * 3, cy - Math.sin(a) * 3, cx + Math.cos(a) * 3, cy + Math.sin(a) * 3, 0.8, VCOL.W); } }
+    else if (name === 'star' || name === 'sun') { if (name === 'sun') ell(cx, cy, 1.8, 1.8, VCOL.Y); for (let k = 0; k < (name === 'sun' ? 4 : 2); k++) { const a = k * Math.PI / (name === 'sun' ? 4 : 2); ln(cx - Math.cos(a) * 3.4, cy - Math.sin(a) * 3.4, cx + Math.cos(a) * 3.4, cy + Math.sin(a) * 3.4, 0.8, VCOL.Y); } ell(cx, cy, 0.9, 0.9, '#ffffff'); }
+    else if (name === 'coin') { ell(cx, cy, 2.8, 2.8, VCOL.O); ell(cx, cy, 2.1, 2.1, VCOL.Y); R(cx - 0.4, cy - 1.4, 0.8, 2.8, VCOL.O); }
+    else { ell(cx - 1, cy + 2, 1.6, 1.2, VCOL.G); ln(cx + 0.4, cy + 2, cx + 0.4, cy - 3, 0.8, VCOL.G); }
+  }
+  // kind -> [sprites, direction: 1 = rise, -1 = fall, 0 = twinkle in place]
+  const VKIND = { spooky: [['skull', 'bone'], 1], fire: [['flame'], 1], snow: [['flake'], -1], rain: [['drop'], -1], love: [['heart'], 1], money: [['coin'], -1],
+    space: [['star'], 0], sun: [['sun'], 0], dance: [['note', 'star'], 1], shake: [['note'], 1] };
+  function drawVibe(kind, X, Y) {
+    const def = VKIND[kind]; if (!def) return;
+    const names = def[0], dir = def[1], N = 6, span = 62, top = Y - 20;
+    for (let i = 0; i < N; i++) {
+      const side = i % 2 ? 1 : -1, col = (i >> 1);                           // three columns on each side of the bot
+      const x = X + BW / 2 - 3 + side * (BW / 2 + 9 + col * 9) + Math.round(Math.sin((T + i * 9) / 5) * 2);
+      const ph = ((T * (dir ? 1.5 : 0) + i * 23) % span + span) % span;
+      if (dir === 0 && ((T >> 2) + i) % 3 === 0) continue;                     // twinkle
+      const y = dir === 1 ? top + span - ph : dir === -1 ? top + ph : top + 6 + (i * 17) % (span - 12);
+      if (y > DESK - 10 && !depthOn()) continue;                               // not through the desk
+      vspr(names[i % names.length], x, y);
+    }
+  }
 
   // Context work in front of the bot: DJ decks, a keyboard, a game pad, and headphones while music plays.
   function drawCtx() {
@@ -1397,18 +1443,33 @@ const root: any = {};
     for (let i = 0; i < NES.length; i++) { const [R2, G2, B2] = NES[i], d = (r - R2) ** 2 * 3 + (g - G2) ** 2 * 4 + (b - B2) ** 2 * 2; if (d < bd) { bd = d; best = i; } }
     const [R2, G2, B2] = NES[best]; v = 255 << 24 | B2 << 16 | G2 << 8 | R2; nesCache.set(key, v); return v;
   }
+  // Reading pixels straight from the scene canvas makes Chrome 69 (the Car Thing) use about 3 MB more memory each
+  // second, until the device stops the browser. The scene is first copied to two small canvases (the browser keeps
+  // small canvases in plain memory), and the pixels are read from those into one buffer that is used again each frame.
+  const rdC = [0, 1].map(() => { const k = document.createElement('canvas'); k.width = LW; k.height = LH / 2; const x = k.getContext('2d'); x.globalCompositeOperation = 'copy'; return x; });
+  const rdBuf = new Uint32Array(LW * LH), rdBytes = new Uint8ClampedArray(rdBuf.buffer);
+  function readScene() {
+    for (let k = 0; k < 2; k++) {
+      rdC[k].drawImage(lo, 0, -k * LH / 2);
+      const im = rdC[k].getImageData(0, 0, LW, LH / 2);
+      rdBytes.set(im.data, k * LW * (LH / 2) * 4);
+      (window as any).__freeBuf(im.data.buffer);
+    }
+    return rdBuf;
+  }
   const lo8 = document.createElement('canvas'); lo8.width = LW; lo8.height = LH;
   const c8 = lo8.getContext('2d', { willReadFrequently: true });
+  const out8 = c8.createImageData(LW, LH), out8u = new Uint32Array(out8.data.buffer);
   function finish8(ctx) {
     // NES-style: same pixel grid as the 16-bit scene, but only NES colors. In-between shades become a 2-color
     // checker dither (as NES games did), and the darkest wall tones lift to deep navy instead of flat black.
-    const img = c.getImageData(0, 0, LW, LH), d = img.data, u = new Uint32Array(d.buffer);
+    const d = rdBytes, u = out8u; readScene();
     for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) {
       const i = y * LW + x, o = i * 4;
       const e = nes2(d[o], d[o + 1], d[o + 2]);
       u[i] = e.t > BAYER8[(y & 3) * 4 + (x & 3)] ? e.b : e.a;
     }
-    c8.putImageData(img, 0, 0);
+    c8.putImageData(out8, 0, 0);
     ctx.imageSmoothingEnabled = false; ctx.drawImage(lo8, 0, 0, LW * 2, LH * 2);
   }
   const BAYER8 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
@@ -1438,7 +1499,7 @@ const root: any = {};
   const bl = document.createElement('canvas'); bl.width = LW / 4; bl.height = LH / 4;
   const cb = bl.getContext('2d');
   function finish32(ctx) {
-    const src = new Uint32Array(c.getImageData(0, 0, LW, LH).data.buffer), W = LW, W2 = LW * 2;
+    const src = readScene(), W = LW, W2 = LW * 2;
     for (let y = 0; y < LH; y++) for (let x = 0; x < W; x++) {
       const P0 = src[y * W + x];
       const A = y > 0 ? src[(y - 1) * W + x] : P0, B = x < W - 1 ? src[y * W + x + 1] : P0;
@@ -1455,10 +1516,7 @@ const root: any = {};
     ctx.imageSmoothingEnabled = false; ctx.drawImage(hi, 0, 0);
     // soften: a smooth (bilinear) copy on top, so it looks pre-rendered instead of pixel-sharp
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.globalAlpha = 0.35; ctx.drawImage(lo, 0, 0, LW * 2, LH * 2); ctx.restore();
-    // bloom: a tiny blurred copy of the bright parts, added on top
-    cb.imageSmoothingEnabled = true; cb.clearRect(0, 0, bl.width, bl.height); cb.drawImage(lo, 0, 0, bl.width, bl.height);
-    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.3;
-    ctx.drawImage(bl, 0, 0, LW * 2, LH * 2); ctx.restore();
+    // (A bloom pass was here. Chrome 69 on the Car Thing lost memory on each enlarged draw of the small canvas.)
     // soft top light and a smoother vignette
     const g = ctx.createLinearGradient(0, 0, 0, LH * 2); g.addColorStop(0, 'rgba(120,150,255,.06)'); g.addColorStop(1, 'rgba(0,0,0,.10)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, LW * 2, LH * 2);
@@ -1477,10 +1535,10 @@ const root: any = {};
       ctx.fillStyle = f; ctx.fillRect(0, 0, LW * 2, LH * 2);
       return;
     }
-    // HD: crisp at full size, soft light bloom and a gentle vignette
+    // HD: crisp at full size, with a gentle vignette
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(hc, 0, 0);
-    cb.imageSmoothingEnabled = true; cb.clearRect(0, 0, bl.width, bl.height); cb.drawImage(hc, 0, 0, bl.width, bl.height);
-    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.14; ctx.drawImage(bl, 0, 0, LW * 2, LH * 2);
+    // No bloom pass here: drawing a small glow canvas enlarged over the screen on every frame made Chrome 69 on the Car Thing
+    // use more memory each second until the system stopped the browser (measured 2026-12-20).
     ctx.restore();
     const v = ctx.createRadialGradient(LW, LH * 0.9, LH * 0.5, LW, LH, LW * 1.15); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.28)');
     ctx.fillStyle = v; ctx.fillRect(0, 0, LW * 2, LH * 2);
@@ -1735,7 +1793,9 @@ const root: any = {};
     const mood = moodNow(), onPanel = S.tab !== 'home';
     const app = APPS[S.app] || APPS.other || { color: '#8b8b9a', prop: 'mug' };
     brain(performance.now(), mood, onPanel);
-    const bx = (onPanel ? 62 : 92) + Math.round(M.x), by = DESK - BH + 8 - (depth ? BOTLIFT : 0);
+    const vb = (S.music && S.music.playing && mood !== 'sleep' && !M.act) ? vibeOf(S.music.title) : null;
+    const vdx = !vb ? 0 : vb.move === 'shake' ? (T % 2 ? 1 : -1) : vb.move === 'sway' ? Math.round(Math.sin(T / 2.5) * 2) : 0;
+    const bx = (onPanel ? 62 : 92) + Math.round(M.x) + vdx, by = DESK - BH + 8 - (depth ? BOTLIFT : 0);
     lastBot.x = bx; lastBot.y = by;
     skinOn(); drawBot(bx, by, mood, app.color); skinOff();
     if (depth) drawDepthDesk(bx);
@@ -1750,6 +1810,7 @@ const root: any = {};
     else ((HI ? PROPS_HI : PROPS)[prop] || (HI ? propMugHi : propMug))(onPanel ? 150 : 196, app.color);
     const nowE = performance.now();
     effects(nowE); decorations(); skinOn(); drawCtx(); drawHeld(); skinOff(); drawBall(nowE);
+    if (vb) drawVibe(vb.kind, bx, by);
     // warm lamp light and a soft vignette
     if ((S.bits || 16) !== 8) {           // 8-bit has no soft light: it would turn into brown blocks
       if (M.lampOn) {

@@ -73,6 +73,7 @@ function VideoView() {
         const d = ctx.getImageData(0, 0, W, H), p = d.data, step = bits === 8 ? 85 : 8;
         for (let i = 0; i < p.length; i += 4) for (let c = 0; c < 3; c++) p[i + c] = Math.min(255, Math.round(p[i + c] / step) * step);
         ctx.putImageData(d, 0, 0);
+        (window as any).__freeBuf(p.buffer);
       }
     };
     draw(); video.subs.add(draw); return () => { video.subs.delete(draw); };
@@ -421,6 +422,7 @@ export default function App() {
     if (location.hash.includes('-sing')) setTimeout(() => onLyrics({ title: 'Test Song', lines: [[0, 'La la la, this is a test line'], [60000, 'Second line']] }), 1600);
     if (location.hash.includes('-sing')) setTimeout(showThought, 1700);
     if (location.hash.includes('-sing')) setTimeout(() => onMedia({ title: 'Test Song', artist: 'Test', source: 'YouTube Music', playing: true, pos: 5000, len: 200000 }), 1500);
+    { const sm = location.hash.match(/-song-([a-z+]+)/); if (sm) setTimeout(() => onMedia({ title: sm[1].replace(/\+/g, ' '), artist: 'Test', source: 'YouTube', playing: true, pos: 4000, len: 200000 }), 1500); }
     if (location.hash.includes('-play')) setTimeout(() => onMedia({ title: 'Never Gonna Give You Up', artist: 'Rick Astley', album: 'Whenever You Need Somebody', source: 'YouTube Music', playing: true, pos: 43000, len: 213000 }), 1500);
     if (location.hash.includes('-depth')) S.view = 'depth';
     if (location.hash.includes('-front')) S.view = 'front';
