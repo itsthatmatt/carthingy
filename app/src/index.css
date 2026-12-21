@@ -1,0 +1,34 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+button { background: transparent; border: none; }
+button:focus, button:active { outline: none; }
+
+@layer components {
+  .badge { @apply border-2 border-orange text-orange px-2 py-[3px] rounded-md; }
+  .panel { @apply absolute left-[436px] right-[14px] top-[52px] bottom-[86px] border-2 border-line rounded-[10px] px-5 py-4;
+    background: rgba(18,18,24,.94); }
+  .label { @apply text-[13px] text-dim flex justify-between; }
+  .seg { @apply px-2 py-[2px] rounded-[5px] cursor-pointer; }
+  .row { @apply flex items-center justify-between text-[12px] text-dim; }
+  .chip { @apply border-2 border-line text-ink px-3 py-[6px] rounded-md cursor-pointer text-[15px]; }
+  .go { @apply mt-[14px] w-full bg-orange text-black rounded-lg text-[18px] p-[14px] cursor-pointer font-pixel; }
+  .go.pause { @apply bg-transparent text-ink border-2 border-ink; }
+  .aico { @apply w-[34px] h-[34px] rounded-md flex-none flex items-center justify-center text-white text-[16px]; }
+  .atext { @apply text-[11px] leading-[1.45] min-w-0; }
+  .atext b { @apply text-[13px] font-normal block truncate; }
+  .atext span { @apply text-dim block truncate; }
+  .art { background-image: conic-gradient(from 45deg, #ff0033, #ff6a1f, #ffd23f, #35c2b0, #3a6ea5, #ff0033); }
+  .toast { @apply absolute top-[54px] right-[14px] w-[360px] flex space-x-3 p-3 bg-[#1c1c25] border-2 border-orange rounded-[10px];
+    transform: translateX(400px); transition: transform .25s steps(5); }
+  .toast.on { transform: translateX(0); }
+  .help { @apply absolute inset-x-[120px] top-[60px] bottom-[70px] border-2 border-orange rounded-[10px] px-[26px] py-5 text-[13px] leading-loose;
+    background: rgba(18,18,24,.94); }
+  .help b { @apply text-orange font-normal inline-block w-[160px]; }
+  .tab { @apply flex-1 flex items-center justify-center text-[15px] text-dim cursor-pointer relative; }
+  .tab small { @apply text-[10px] opacity-60; }
+  .tab.active { @apply text-orange; }
+  .tab.active::after { content: ""; @apply absolute bottom-0 left-1/4 right-1/4 h-1 bg-orange; }
+  .count { @apply bg-orange text-black text-[11px] px-[5px] py-px rounded-lg; }
+}

@@ -1,0 +1,276 @@
+/* 16-bit UI kit: beveled RPG-style windows, chunky buttons, pixel fonts.
+   Shared by the mockup and the app. Load it after the base styles. */
+#screen, .screen16 { font-family: 'Pixelify Sans', monospace; font-weight: 400; }
+#screen b, .screen16 b { font-weight: 500; }
+canvas.px { image-rendering: pixelated; display: block; }
+
+/* window frame: dark line, light bevel, mid band, dark line, hard drop shadow */
+.panel, .help, .toast, .status16 {
+  border: none !important; border-radius: 0 !important;
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 2px, transparent 2px 4px),
+    linear-gradient(180deg, #232842 0 22%, #1e2239 22% 48%, #1a1d32 48% 74%, #16192b 74%) !important;
+  box-shadow:
+    inset 2px 2px 0 #3c4468, inset -2px -2px 0 #0e1020,
+    0 0 0 2px #0b0d16, 0 0 0 4px #c3c7dc, 0 0 0 6px #6e7494, 0 0 0 8px #0b0d16,
+    8px 8px 0 6px rgba(0,0,0,.35) !important;
+}
+.panel { left: 446px !important; right: 22px !important; top: 60px !important; bottom: 70px !important; padding: 12px 16px !important; }
+.toast { top: 62px !important; right: 22px !important; width: 350px !important; }
+.toast.on { box-shadow: inset 2px 2px 0 #3c4468, inset -2px -2px 0 #0e1020, 0 0 0 2px #0b0d16, 0 0 0 4px #ffd0ad, 0 0 0 6px #ff6a1f, 0 0 0 8px #0b0d16, 8px 8px 0 6px rgba(0,0,0,.35) !important; }
+.help { top: 70px !important; right: 130px !important; bottom: 80px !important; left: 130px !important; font-size: 15px !important; }
+.help b { color: #ff9a5c !important; }
+
+/* labels: small caps with a pixel underline */
+.label { font-size: 13px !important; color: #9da2bd !important; letter-spacing: 1px; padding-bottom: 6px;
+  background: linear-gradient(90deg, #6e7494 0 2px, transparent 2px 4px) bottom / 4px 2px repeat-x; }
+.row { font-size: 12px !important; color: #9da2bd !important; }
+
+/* chunky buttons: bevel, hard shadow, press down on click */
+.chip, .go, .seg, .seg span {
+  border: none !important; border-radius: 0 !important; font-family: inherit; cursor: pointer;
+  position: relative; transition: none;
+}
+.chip {
+  background: linear-gradient(180deg, #4b4f66 0 3px, #33374d 3px calc(100% - 4px), #22253a calc(100% - 4px)) !important;
+  color: #f2efe6 !important; padding: 6px 12px !important; font-size: 16px !important;
+  box-shadow: 0 0 0 2px #0b0d16, inset 2px 0 0 #5c617d, inset -2px 0 0 #1a1d2e, 0 4px 0 2px #0b0d16;
+  text-shadow: 2px 2px 0 #0b0d16;
+}
+.chip:active { transform: translateY(2px); box-shadow: 0 0 0 2px #0b0d16, inset 2px 0 0 #5c617d, inset -2px 0 0 #1a1d2e, 0 2px 0 2px #0b0d16; }
+.go {
+  margin-top: 16px !important; width: 100%; padding: 12px !important; font-size: 20px !important; letter-spacing: 1px; font-weight: 500;
+  background: linear-gradient(180deg, #ffd0ad 0 2px, #ff9a5c 2px 6px, #ff6a1f 6px calc(100% - 8px), #c45216 calc(100% - 8px) calc(100% - 3px), #a83f0e calc(100% - 3px)) !important;
+  color: #2a0e03 !important; text-shadow: 1px 1px 0 #ffd0ad;
+  box-shadow: 0 0 0 2px #2a0e03, inset 2px 0 0 #ff9a5c, inset -2px 0 0 #a83f0e, 0 5px 0 2px #2a0e03;
+}
+.go:active { transform: translateY(3px); box-shadow: 0 0 0 2px #2a0e03, inset 2px 0 0 #ff9a5c, inset -2px 0 0 #a83f0e, 0 2px 0 2px #2a0e03; }
+.go.break, .go.bg-teal {
+  background: linear-gradient(180deg, #c8f5ef 0 2px, #6fdccd 2px 6px, #35c2b0 6px calc(100% - 8px), #1f8a7d calc(100% - 8px) calc(100% - 3px), #1a7a6e calc(100% - 3px)) !important;
+  color: #04201d !important; text-shadow: 1px 1px 0 #c8f5ef; box-shadow: 0 0 0 2px #04201d, inset 2px 0 0 #6fdccd, inset -2px 0 0 #1a7a6e, 0 5px 0 2px #04201d;
+}
+.go.pause { background: linear-gradient(180deg, #4b4f66 0 3px, #33374d 3px calc(100% - 5px), #22253a calc(100% - 5px)) !important; color: #f2efe6 !important; text-shadow: 2px 2px 0 #0b0d16;
+  box-shadow: 0 0 0 2px #0b0d16, inset 2px 0 0 #5c617d, inset -2px 0 0 #1a1d2e, 0 5px 0 2px #0b0d16; }
+
+/* FOCUS / BREAK switch */
+.seg span, span.seg { padding: 3px 8px !important; font-size: 13px; color: #9da2bd; background: #16192b; box-shadow: 0 0 0 2px #0b0d16, inset 0 2px 0 #0e1020; }
+.seg span.on, span.seg.bg-orange { background: linear-gradient(180deg, #ff9a5c 0 2px, #ff6a1f 2px calc(100% - 2px), #c45216 calc(100% - 2px)) !important; color: #2a0e03 !important; box-shadow: 0 0 0 2px #2a0e03; }
+.seg span.on.break, span.seg.bg-teal { background: linear-gradient(180deg, #6fdccd 0 2px, #35c2b0 2px calc(100% - 2px), #1f8a7d calc(100% - 2px)) !important; color: #04201d !important; box-shadow: 0 0 0 2px #04201d; }
+
+/* badge in the top bar */
+.badge { border: none !important; border-radius: 0 !important; padding: 3px 8px !important; color: #2a0e03 !important;
+  background: linear-gradient(180deg, #ff9a5c 0 2px, #ff6a1f 2px calc(100% - 2px), #c45216 calc(100% - 2px)) !important; box-shadow: 0 0 0 2px #2a0e03; }
+.badge.break { color: #04201d !important; background: linear-gradient(180deg, #6fdccd 0 2px, #35c2b0 2px calc(100% - 2px), #1f8a7d calc(100% - 2px)) !important; box-shadow: 0 0 0 2px #04201d; }
+
+/* alert list and icons */
+.aico { border-radius: 0 !important; font-family: inherit; font-weight: 500; text-shadow: 2px 2px 0 rgba(0,0,0,.5);
+  box-shadow: 0 0 0 2px #0b0d16, inset 2px 2px 0 rgba(255,255,255,.35), inset -2px -2px 0 rgba(0,0,0,.35); }
+.aitem { border: none !important; border-radius: 0 !important; padding: 7px 8px !important; }
+.aitem.sel, .aitem.border-orange { background: linear-gradient(90deg, rgba(255,106,31,.22), rgba(255,106,31,0)); box-shadow: inset 4px 0 0 #ff6a1f; }
+.aitem.sel::before, .aitem.border-orange::before { content: ''; position: absolute; }
+.atext b { font-size: 14px !important; }
+.atext span { color: #9da2bd !important; font-size: 12px; }
+
+/* progress bar: segmented, shaded */
+.bar16 { height: 12px; margin: 18px 0 6px; background: #0e1020; box-shadow: 0 0 0 2px #0b0d16, inset 0 2px 0 #06070e; position: relative; }
+.bar16 i { display: block; height: 100%;
+  background: repeating-linear-gradient(90deg, transparent 0 6px, #0e1020 6px 8px),
+              linear-gradient(180deg, #ffd0ad 0 2px, #ff9a5c 2px 4px, #ff6a1f 4px 9px, #c45216 9px) !important; }
+
+/* tab bar: beveled strip, raised orange tab when active */
+.tabs, .tabbar16 {
+  border-top: none !important; height: 52px !important;
+  background: linear-gradient(180deg, #2a2f4a 0 2px, #1a1d32 2px 4px, #14172a 4px) !important;
+  box-shadow: 0 -2px 0 #0b0d16, 0 -4px 0 #6e7494;
+}
+.tabs div, .tab { color: #7b809c !important; font-size: 15px !important; }
+.tabs div > * + *, .tab > * + * { margin-left: 8px; }   /* flex gap needs Chrome 84; the Car Thing has 69 */
+.tabs div small, .tab small { display: none; }
+.tabs div.active, .tab.active { color: #2a0e03 !important; }
+.tabs div.active::after, .tab.active::after {
+  content: '' !important; position: absolute !important; left: 10% !important; right: 10% !important; top: 7px !important; bottom: 7px !important; height: auto !important;
+  background: linear-gradient(180deg, #ff9a5c 0 2px, #ff6a1f 2px calc(100% - 3px), #c45216 calc(100% - 3px)) !important;
+  box-shadow: 0 0 0 2px #2a0e03, 0 3px 0 2px #2a0e03; z-index: 0;
+}
+.tabs div > *, .tab > * { position: relative; z-index: 1; }
+.tabs .count, .count { border-radius: 0 !important; background: #e0383e !important; color: #fff !important; box-shadow: 0 0 0 2px #2a0505; padding: 0 5px !important; }
+
+/* "NOW" nameplate */
+.status16 { padding: 6px 10px 6px 10px !important; left: 22px !important; top: 368px !important; font-size: 13px !important; line-height: 1.35 !important; }
+.status16 b { color: #9da2bd !important; font-size: 11px; }
+
+/* numbers use VT323: thin, and its 5 and 0 are clear (Pixelify's look like S and Ø) */
+.chip, .today, #f-today, .row, .vol, #m-vol, .count, .num { font-family: 'VT323', monospace !important; font-weight: 400 !important; }
+.chip { font-size: 22px !important; padding: 2px 12px !important; }
+.today, #f-today, .row, .vol, #m-vol { font-size: 17px !important; letter-spacing: .5px; }
+.count { font-size: 15px !important; }
+
+.panel .num { font-size: 17px !important; margin-top: 8px !important; }
+
+/* Home info card for the app in front */
+.ctx16 { position: absolute; top: 60px; right: 22px; width: 300px; padding: 10px 14px 12px; z-index: 2;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 2px, transparent 2px 4px), linear-gradient(180deg, #232842, #16192b);
+  box-shadow: inset 2px 2px 0 #3c4468, inset -2px -2px 0 #0e1020, 0 0 0 2px #0b0d16, 0 0 0 4px #c3c7dc, 0 0 0 6px #6e7494, 0 0 0 8px #0b0d16, 8px 8px 0 6px rgba(0,0,0,.35); }
+.ctx16 .label .num { font-size: 17px; color: #f2efe6; }
+.go.small { margin-top: 10px !important; padding: 7px !important; font-size: 16px !important; }
+
+/* thought bubble: cream pixel cloud with a trail of dots to the bot's head */
+.bubble16 { position: absolute; z-index: 5; max-width: 305px; min-width: 150px; padding: 10px 14px; cursor: pointer;
+  color: #2a1f12; font-family: 'VT323', monospace; font-size: 21px; line-height: 1.05;
+  background: linear-gradient(180deg, #fffaf0 0 3px, #f2ecd9 3px calc(100% - 4px), #d9cfb2 calc(100% - 4px));
+  box-shadow: 0 0 0 2px #2a1f12, 4px 4px 0 2px rgba(0,0,0,.35);
+  overflow: visible; animation: pop16 .25s steps(3); }
+.bubble16 .hint { margin-top: 6px; font-size: 16px; color: #a83f0e; letter-spacing: .5px; }
+.bubble16 i { position: absolute; display: block; background: #f2ecd9; box-shadow: 0 0 0 2px #2a1f12; }
+.bubble16 .dot1 { width: 10px; height: 10px; bottom: -18px; }
+.bubble16 .dot2 { width: 6px; height: 6px; bottom: -30px; }
+@keyframes pop16 { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* ===================== 8-BIT LOOK (.bits8 on the screen) ===================== */
+.bits8, .bits8 * { font-family: 'Silkscreen', monospace !important; text-transform: uppercase; letter-spacing: 0 !important; text-shadow: none !important; }
+.bits8 .panel, .bits8 .help, .bits8 .toast, .bits8 .status16, .bits8 .ctx16 {
+  background: #000 !important; border-radius: 0 !important;
+  box-shadow: 0 0 0 2px #000, 0 0 0 4px #fcfcfc, 0 0 0 6px #000 !important; }
+.bits8 .toast.on { box-shadow: 0 0 0 2px #000, 0 0 0 4px #f83800, 0 0 0 6px #000 !important; }
+.bits8 .label { background: none !important; color: #bcbcbc !important; border-bottom: 2px solid #7c7c7c; font-size: 11px !important; }
+.bits8 .chip, .bits8 .go, .bits8 .go.pause, .bits8 .go.break, .bits8 .go.bg-teal, .bits8 span.seg, .bits8 .badge {
+  background: #000 !important; color: #fcfcfc !important; box-shadow: 0 0 0 2px #fcfcfc !important; font-size: 13px !important; transform: none !important; }
+.bits8 .go { background: #e45c10 !important; color: #000 !important; box-shadow: 0 0 0 2px #fcfcfc, 0 0 0 4px #000 !important; font-size: 16px !important; }
+.bits8 .go.break, .bits8 .go.bg-teal { background: #00a8a8 !important; }
+.bits8 span.seg.bg-orange, .bits8 .badge { background: #e45c10 !important; color: #000 !important; }
+.bits8 span.seg.bg-teal, .bits8 .badge.break { background: #00a8a8 !important; color: #000 !important; }
+.bits8 .tabbar16 { background: #000 !important; box-shadow: 0 -2px 0 #fcfcfc !important; }
+.bits8 .tab { color: #7c7c7c !important; font-size: 12px !important; }
+.bits8 .tab.active { color: #000 !important; }
+.bits8 .tab.active::after { background: #f8b800 !important; box-shadow: none !important; }
+.bits8 .bar16 { background: #000 !important; box-shadow: 0 0 0 2px #fcfcfc !important; }
+.bits8 .bar16 i { background: repeating-linear-gradient(90deg, #f8b800 0 8px, transparent 8px 10px) !important; }
+.bits8 .aico { border-radius: 0 !important; box-shadow: 0 0 0 2px #fcfcfc !important; }
+.bits8 .aitem.sel { background: none !important; box-shadow: inset 4px 0 0 #f8b800 !important; }
+.bits8 .atext b { font-size: 11px !important; } .bits8 .atext span { font-size: 10px !important; }
+.bits8 .bubble16 { background: #fcfcfc !important; color: #000 !important; box-shadow: 0 0 0 2px #000, 0 0 0 4px #fcfcfc, 0 0 0 6px #000 !important; font-size: 11px !important; line-height: 1.4 !important; }
+.bits8 .bubble16 i { background: #fcfcfc !important; box-shadow: 0 0 0 2px #000 !important; }
+.bits8 .count { background: #f83800 !important; box-shadow: none !important; }
+
+/* ===================== 32-BIT LOOK (.bits32 on the screen) ===================== */
+.bits32, .bits32 * { font-family: 'Pixelify Sans', sans-serif; }
+.bits32 .panel, .bits32 .help, .bits32 .toast, .bits32 .status16, .bits32 .ctx16 {
+  border-radius: 14px !important;
+  background: linear-gradient(160deg, rgba(58,66,112,.92), rgba(22,25,46,.94) 60%) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 0 0 1px rgba(160,175,255,.25), 0 10px 28px rgba(0,0,0,.55) !important;
+  backdrop-filter: blur(2px); }
+.bits32 .status16 { border-radius: 10px !important; }
+.bits32 .toast.on { box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 0 1px #ff9a5c, 0 0 18px rgba(255,106,31,.55), 0 10px 28px rgba(0,0,0,.55) !important; }
+.bits32 .label { background: linear-gradient(90deg, rgba(160,175,255,.45), transparent) bottom / 100% 1px no-repeat !important; }
+.bits32 .chip { border-radius: 10px !important; background: linear-gradient(180deg, #5d6390, #2c3052) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 3px 8px rgba(0,0,0,.45) !important; text-shadow: 0 1px 2px rgba(0,0,0,.6) !important; }
+.bits32 .go { border-radius: 12px !important; background: linear-gradient(180deg, #ffb27a, #ff6a1f 45%, #d9480f) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 0 16px rgba(255,106,31,.45), 0 4px 10px rgba(0,0,0,.45) !important; text-shadow: 0 1px 0 rgba(255,255,255,.4) !important; }
+.bits32 .go.break, .bits32 .go.bg-teal { background: linear-gradient(180deg, #9ff0e4, #35c2b0 45%, #1a8a7d) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 0 16px rgba(53,194,176,.45), 0 4px 10px rgba(0,0,0,.45) !important; }
+.bits32 .go.pause { background: linear-gradient(180deg, #5d6390, #2c3052) !important; color: #f2efe6 !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 4px 10px rgba(0,0,0,.45) !important; }
+.bits32 span.seg, .bits32 .badge { border-radius: 8px !important; }
+.bits32 .tabbar16 { background: linear-gradient(180deg, rgba(42,47,84,.96), rgba(16,18,34,.98)) !important; box-shadow: 0 -1px 0 rgba(160,175,255,.35), 0 -8px 20px rgba(0,0,0,.35) !important; }
+.bits32 .tab.active::after { border-radius: 12px !important; background: linear-gradient(180deg, #ffb27a, #ff6a1f 50%, #d9480f) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 0 14px rgba(255,106,31,.5) !important; }
+.bits32 .bar16 { border-radius: 8px; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,.7), 0 0 0 1px rgba(160,175,255,.25) !important; }
+.bits32 .bar16 i { background: linear-gradient(180deg, #ffd0ad, #ff6a1f 50%, #c45216) !important; box-shadow: 0 0 10px rgba(255,106,31,.6); }
+.bits32 .aico { border-radius: 10px !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 3px 6px rgba(0,0,0,.4) !important; }
+.bits32 .aitem.sel { border-radius: 10px !important; background: linear-gradient(90deg, rgba(255,106,31,.3), rgba(255,106,31,0)) !important; box-shadow: inset 3px 0 0 #ff6a1f !important; }
+.bits32 .bubble16 { border-radius: 16px !important; font-family: 'Pixelify Sans', sans-serif !important; font-size: 16px !important; line-height: 1.3 !important;
+  background: linear-gradient(180deg, #ffffff, #f1ead6) !important; box-shadow: 0 0 0 1px rgba(42,31,18,.5), 0 8px 18px rgba(0,0,0,.45) !important; }
+.bits32 .bubble16 i { border-radius: 50%; background: #f8f3e4 !important; box-shadow: 0 0 0 1px rgba(42,31,18,.5), 0 3px 6px rgba(0,0,0,.35) !important; }
+.bits32 canvas.px { image-rendering: auto; }
+.bits32 .count { border-radius: 9px !important; }
+
+/* look switch in the top bar */
+.bitsw { cursor: pointer; padding: 2px 8px; font-size: 15px; color: #c3c7dc; font-family: 'VT323', monospace !important; box-shadow: 0 0 0 2px #4b4f66; }
+.bits8 .bitsw { box-shadow: 0 0 0 2px #fcfcfc !important; }
+.bits32 .bitsw { border-radius: 8px; box-shadow: 0 0 0 1px rgba(160,175,255,.45), 0 2px 6px rgba(0,0,0,.4) !important; }
+
+/* singing: the bubble shows the current lyric line with notes */
+.bubble16.sing { font-style: italic; }
+.bubble16.sing .note { color: #e2551a; font-style: normal; }
+.bits8 .bubble16.sing .note { color: #f83800 !important; }
+.bubble16.sing { min-width: 0; }
+.bubble16 .tail { position: absolute; left: -12px; top: 14px; width: 12px; height: 10px; background: #f2ecd9; box-shadow: 0 0 0 2px #2a1f12;
+  clip-path: polygon(100% 0, 0 50%, 100% 100%); }
+.bits32 .bubble16 .tail { border-radius: 0; background: #f8f3e4 !important; box-shadow: none !important; }
+
+/* settings overlay */
+.help { top: 56px !important; right: 150px !important; bottom: 70px !important; left: 150px !important; padding: 14px 22px !important; z-index: 30; }
+.help .row { margin-top: 6px; }
+.help b { width: 110px !important; }
+.bits8 .panel > .text-center { font-size: 9px !important; letter-spacing: 0 !important; }
+
+/* museum label beside the wall picture */
+.artlabel { position: absolute; z-index: 1; padding: 4px 6px 5px; background: #ece4cf; color: #2a2230; border: 2px solid #1a1420;
+  box-shadow: 2px 2px 0 rgba(0,0,0,.45), inset -2px -2px 0 #cfc4a8, inset 2px 2px 0 #fffaf0; font-family: 'VT323', monospace; line-height: 1; pointer-events: none; }
+.artlabel b { display: block; font-weight: normal; font-size: 15px; color: #1a1420; }
+.artlabel span { display: block; font-size: 13px; margin-top: 3px; color: #5a4a3a; }
+.artlabel i { display: block; font-style: normal; font-size: 12px; color: #8a7a62; margin-top: 1px; }
+.bits8 .artlabel { background: #fcfcfc; border-color: #000; box-shadow: 2px 2px 0 #000; font-family: 'Silkscreen', monospace; }
+.bits8 .artlabel b { font-size: 9px; } .bits8 .artlabel span, .bits8 .artlabel i { font-size: 8px; }
+.bits32 .artlabel { border-radius: 4px; border-width: 1px; font-family: 'Pixelify Sans', sans-serif; box-shadow: 0 3px 8px rgba(0,0,0,.5); }
+.bits32 .artlabel b { font-size: 11px; font-weight: 600; } .bits32 .artlabel span, .bits32 .artlabel i { font-size: 10px; }
+
+/* ===================== 64-BIT LOOK (N64 era): softer, rounder, glossy ===================== */
+.look64 .panel, .look64 .help, .look64 .ctx16, .look64 .status16 { border-radius: 16px !important; }
+.look64 .chip, .look64 .go { border-radius: 999px !important; }
+.look64 .label { letter-spacing: 1px; }
+.look64 .bubble16 { border-radius: 22px !important; }
+
+/* ===================== HD LOOK: clean modern font, flat glass, no pixels ===================== */
+.look4096, .look4096 * { font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important; letter-spacing: 0 !important; }
+.look4096 .panel, .look4096 .help, .look4096 .ctx16, .look4096 .status16 { border-radius: 14px !important; background: rgba(20,24,44,.82) !important;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.10), 0 12px 30px rgba(0,0,0,.45) !important; }
+.look4096 .chip { border-radius: 10px !important; background: rgba(255,255,255,.10) !important; box-shadow: none !important; font-weight: 600; }
+.look4096 .go { border-radius: 12px !important; box-shadow: 0 6px 16px rgba(255,106,31,.35) !important; font-weight: 700; }
+.look4096 .label { font-weight: 700; font-size: 11px !important; opacity: .8; }
+.look4096 .bubble16 { border-radius: 14px !important; font-weight: 600; }
+.look4096 canvas.px, .look4096 .video16 { image-rendering: auto !important; }
+.video16 { box-shadow: 0 0 0 2px #0b0d16, 0 0 0 4px #6e7494, 0 0 0 6px #0b0d16; background: #000; }
+.bits32 .video16 { border-radius: 10px; }
+.look4096 .bubble16, .look4096 .bubble16 * { font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important; font-weight: 600; }
+.look64 canvas.px, .look64 .video16 { image-rendering: auto !important; }
+/* media buttons with drawn icons */
+.chip.mbtn { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 48px; padding: 0 !important; }
+.chip.mbtn.big { width: 78px; height: 54px; }
+.bits8 .chip.mbtn { width: 56px; height: 44px; }
+.look64 .chip.mbtn, .look4096 .chip.mbtn { border-radius: 999px !important; }
+.look4096 .chip.mbtn.big { background: linear-gradient(180deg, #ffb27a, #ff6a1f) !important; box-shadow: 0 6px 16px rgba(255,106,31,.35) !important; }
+
+.look4096 .panel .text-center.num { white-space: nowrap; font-size: 10px !important; }
+
+
+/* Tab bar lifted off the bottom edge: DeskThing keeps the bottom 28 px (seek bar) and the
+   bottom-left 96x48 px (play bar pull tab) for its own touch areas, even when they are hidden. */
+.tabbar16.tablift, .bits8 .tabbar16.tablift, .bits32 .tabbar16.tablift { bottom: 32px !important; top: auto !important; height: 46px !important; border-radius: 10px; }
+.bits8 .tabbar16.tablift { border-radius: 0; box-shadow: 0 0 0 2px #fcfcfc !important; }
+.tabbar16.tablift .tab { font-size: 13px !important; }
+.tabbar16.tablift .tab.active::after { top: 5px !important; bottom: 5px !important; }
+.panel, .bits8 .panel, .bits32 .panel { bottom: 40px !important; }   /* no tab bar now; stay clear of DeskThing's bottom 28 px */
+/* tab dots in the top bar */
+.tabdots { display: flex; align-items: center; margin-left: 10px !important; }
+.tabdot { position: relative; padding: 5px 9px 7px; opacity: .5; cursor: pointer; line-height: 0; }
+.tabdot.active { opacity: 1; }
+.tabdot.active::after { content: ''; position: absolute; left: 7px; right: 7px; bottom: 1px; height: 3px; background: #ff6a1f; }
+.bits32 .tabdot.active::after, .look64 .tabdot.active::after, .look4096 .tabdot.active::after { border-radius: 2px; }
+.tabdot .count { position: absolute; top: 0; right: 0; min-width: 15px; height: 15px; line-height: 15px; text-align: center; font-size: 10px; color: #fff; background: #e5484d; border-radius: 8px; }
+.bits8 .tabdot .count { border-radius: 0; }
+
+/* Music panel: a fixed media area, so video and cover take the same space */
+.mediabox { height: 118px; margin-top: 8px; overflow: hidden; }
+.videobox { height: 96px; text-align: center; }
+.videobox canvas { height: 90px !important; width: 160px !important; max-width: 100%; }
+
+/* Settings: a big two-column list. Each row is one large touch target; the knob moves the highlight. */
+.help { top: 48px !important; right: 24px !important; bottom: 40px !important; left: 24px !important; padding: 12px 18px !important; z-index: 30; }
+.setgrid { margin-top: 8px; overflow: hidden; }
+.setrow { float: left; width: 49%; height: 58px; margin: 0 1% 8px 0; padding: 0 14px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between;
+  background: #23263b; border: 2px solid #0b0d16; box-shadow: inset 2px 2px 0 #3a3f5c, inset -2px -2px 0 #15172a; font-family: 'VT323', monospace; font-size: 22px; color: #c9cde2; cursor: pointer; }
+.setrow b { color: #ffd34d !important; font-weight: 400; width: auto !important; font-size: 24px; max-width: 55%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.setrow.sel { border-color: #ff6a1f; background: #2f3350; color: #fff; }
+.setrow:active { transform: translateY(2px); }
+.setfoot { clear: both; font-family: 'VT323', monospace; font-size: 14px; color: #6e7494; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.setbtn { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 44px; margin-left: -8px; }
+.look64 .setrow, .look4096 .setrow { border-radius: 12px; }

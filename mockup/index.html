@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Thingy mockup (800x480)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=Silkscreen&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #121218; --ink: #f2efe6; --dim: #8b8b9a; --orange: #ff6a1f; --teal: #35c2b0;
+    --panel: rgba(18,18,24,.94); --line: #2c2c38;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #2b2b2b; color: var(--ink); font-family: 'Silkscreen', monospace;
+         display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 24px; }
+  h1 { font-size: 16px; font-weight: normal; margin: 0; color: #ccc; }
+
+  /* Device shell (only for the desktop preview) */
+  .device { position: relative; background: #0c0c0f; border-radius: 26px; padding: 22px 150px 22px 22px;
+            box-shadow: 0 20px 50px rgba(0,0,0,.5), inset 0 0 0 2px #222; }
+  .presets { position: absolute; top: -10px; left: 60px; display: flex; gap: 40px; }
+  .presets button { width: 90px; height: 12px; border-radius: 6px 6px 0 0; background: #1a1a1f; border: 0; cursor: pointer; }
+  .presets button:active { background: #333; }
+  .knob { position: absolute; right: 22px; top: 40px; width: 110px; height: 110px; border-radius: 50%;
+          background: radial-gradient(circle at 40% 35%, #3a3a40, #151518 70%); cursor: ns-resize;
+          box-shadow: inset 0 0 0 3px #222; }
+  .backbtn { position: absolute; right: 52px; bottom: 40px; width: 50px; height: 50px; border-radius: 50%;
+             background: #18181b; border: 2px solid #252529; cursor: pointer; }
+  .menubtn { position: absolute; right: 52px; top: 180px; width: 50px; height: 22px; border-radius: 11px;
+             background: #18181b; border: 2px solid #252529; cursor: pointer; }
+
+  /* The real app: exactly 800 x 480 */
+  #screen { position: relative; width: 800px; height: 480px; overflow: hidden; background: var(--bg);
+            border-radius: 6px; user-select: none; }
+  #scene { position: absolute; inset: 0; image-rendering: pixelated; }
+
+  .topbar { position: absolute; top: 0; left: 0; right: 0; height: 46px; display: flex; align-items: center;
+            justify-content: space-between; padding: 0 18px; }
+  .logo { display: flex; align-items: center; gap: 8px; font-size: 20px; }
+  .logo i { width: 18px; height: 18px; background: var(--orange); display: inline-block;
+            clip-path: polygon(0 20%,20% 20%,20% 0,80% 0,80% 20%,100% 20%,100% 80%,80% 80%,80% 100%,20% 100%,20% 80%,0 80%); }
+  .right { display: flex; gap: 10px; align-items: center; font-size: 14px; }
+  .badge { border: 2px solid var(--orange); color: var(--orange); padding: 3px 8px; border-radius: 6px; display: none; }
+  .badge.on { display: inline-block; }
+  .badge.break { border-color: var(--teal); color: var(--teal); }
+  .badge.held { border-color: var(--dim); color: var(--dim); }
+  #clock { color: var(--dim); }
+
+  .status { position: absolute; left: 22px; top: 362px; font-size: 13px; line-height: 1.5; }
+  .status b { display: block; color: var(--dim); font-weight: normal; }
+  .status .dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; }
+
+  .tabs { position: absolute; left: 0; right: 0; bottom: 0; height: 50px; display: flex; border-top: 2px solid var(--line); background: #0e0e13; }
+  .tabs div { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; color: var(--dim); cursor: pointer; position: relative; }
+  .tabs div small { font-size: 10px; opacity: .6; }
+  .tabs div.active { color: var(--orange); }
+  .tabs div.active::after { content: ""; position: absolute; bottom: 0; left: 25%; right: 25%; height: 4px; background: var(--orange); }
+  .tabs .count { background: var(--orange); color: #000; font-size: 11px; padding: 1px 5px; border-radius: 8px; display: none; }
+  .tabs .count.on { display: inline-block; }
+
+  .panel { position: absolute; left: 436px; right: 14px; top: 52px; bottom: 62px; background: var(--panel);
+           border: 2px solid var(--line); border-radius: 10px; padding: 16px 20px; display: none; }
+  .panel.on { display: block; }
+  .label { font-size: 13px; color: var(--dim); display: flex; justify-content: space-between; }
+  .seg { display: flex; gap: 6px; }
+  .seg span { padding: 2px 8px; border-radius: 5px; cursor: pointer; }
+  .seg span.on { background: var(--orange); color: #000; }
+  .seg span.on.break { background: var(--teal); }
+  .big { font-family: 'VT323', monospace; font-size: 120px; line-height: 1; text-align: center; margin: 10px 0 4px; }
+  .row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--dim); }
+  .chip { border: 2px solid var(--line); color: var(--ink); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 15px; }
+  .go { margin-top: 14px; width: 100%; background: var(--orange); color: #000; border: 0; border-radius: 8px;
+        font-family: inherit; font-size: 18px; padding: 14px; cursor: pointer; }
+  .go.break { background: var(--teal); }
+  .go.pause { background: transparent; color: var(--ink); border: 2px solid var(--ink); }
+  .today { text-align: center; font-size: 11px; color: var(--dim); margin-top: 12px; }
+
+  .alist { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; height: 300px; }
+  .aitem { display: flex; gap: 10px; padding: 8px; border: 2px solid transparent; border-radius: 8px; }
+  .aitem.sel { border-color: var(--orange); }
+  .aitem.read { opacity: .45; }
+  .aico { width: 34px; height: 34px; border-radius: 6px; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 16px; }
+  .atext { font-size: 11px; line-height: 1.45; min-width: 0; }
+  .atext b { font-size: 13px; font-weight: normal; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .atext span { color: var(--dim); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .empty { color: var(--dim); font-size: 13px; text-align: center; margin-top: 90px; }
+
+  .art { width: 110px; height: 110px; border-radius: 8px; flex: none;
+         background: conic-gradient(from 45deg, #ff0033, #ff6a1f, #ffd23f, #35c2b0, #3a6ea5, #ff0033); image-rendering: pixelated; }
+  .song { display: flex; gap: 16px; margin-top: 14px; align-items: center; }
+  .song b { font-size: 18px; font-weight: normal; display: block; }
+  .song span { color: var(--dim); font-size: 13px; }
+  .bar { height: 8px; background: var(--line); border-radius: 4px; margin: 22px 0 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--orange); }
+  .ctrls { display: flex; justify-content: center; gap: 18px; margin-top: 14px; }
+  .ctrls .chip { font-size: 18px; padding: 8px 18px; }
+  .vol { text-align: center; font-size: 11px; color: var(--dim); margin-top: 14px; }
+
+  .toast { position: absolute; top: 54px; right: 14px; width: 360px; display: flex; gap: 12px; padding: 12px;
+           background: #1c1c25; border: 2px solid var(--orange); border-radius: 10px;
+           transform: translateX(400px); transition: transform .25s steps(5); }
+  .toast.on { transform: translateX(0); }
+  .help { position: absolute; inset: 60px 120px 70px; background: var(--panel); border: 2px solid var(--orange);
+          border-radius: 10px; padding: 20px 26px; font-size: 13px; line-height: 2; display: none; }
+  .help.on { display: block; }
+  .help b { color: var(--orange); font-weight: normal; display: inline-block; width: 160px; }
+
+  /* Desktop-only test controls */
+  .sim { width: 1000px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; font-family: system-ui, sans-serif; font-size: 13px; color: #ccc; }
+  .sim fieldset { border: 1px solid #555; border-radius: 8px; }
+  .sim button, .sim select { margin: 3px; padding: 5px 9px; background: #3a3a3a; color: #eee; border: 1px solid #555; border-radius: 5px; cursor: pointer; }
+  .sim p { margin: 4px; color: #999; }
+</style>
+<link rel="stylesheet" href="ui16.css">
+</head>
+<body>
+<h1>Thingy mockup: 800 x 480. The frame around the screen is only for this preview.</h1>
+
+<div class="device">
+  <div class="presets">
+    <button data-key="1" title="Preset 1"></button><button data-key="2" title="Preset 2"></button>
+    <button data-key="3" title="Preset 3"></button><button data-key="4" title="Preset 4"></button>
+  </div>
+
+  <div id="screen">
+    <canvas id="scene" width="800" height="480"></canvas>
+
+    <div class="topbar">
+      <div class="logo"><canvas class="px" id="logo-i"></canvas><canvas class="px" id="logo-c"></canvas></div>
+      <div class="right">
+        <span class="badge" id="badge"></span>
+        <canvas class="px" id="wx-i"></canvas><canvas class="px" id="wx-c"></canvas>
+        <canvas class="px" id="clock-c"></canvas><canvas class="px" id="ampm-c"></canvas>
+      </div>
+    </div>
+
+    <div class="status status16" id="status"></div>
+
+    <!-- FOCUS / BREAK -->
+    <div class="panel" id="p-focus">
+      <div class="label"><span id="f-title">FOCUS</span>
+        <div class="seg"><span id="seg-focus" class="on">FOCUS</span><span id="seg-break">BREAK</span></div></div>
+      <div class="big" id="f-time" style="display:flex;justify-content:center;margin:14px 0 10px"><canvas class="px" id="f-time-c"></canvas></div>
+      <div class="row"><span class="chip" id="f-minus">-5</span><span>DIAL ±1 MIN</span><span class="chip" id="f-plus">+5</span></div>
+      <button class="go" id="f-go">START FOCUS</button>
+      <div class="today" id="f-today">TODAY 0 MIN · 0 SESSIONS</div>
+    </div>
+
+    <!-- ALERTS -->
+    <div class="panel" id="p-alerts">
+      <div class="label"><span>ALERTS</span><span>KNOB SCROLL · PRESS READ</span></div>
+      <div class="alist" id="alist"></div>
+    </div>
+
+    <!-- MUSIC -->
+    <div class="panel" id="p-music">
+      <div class="label"><span>NOW PLAYING</span><span id="m-src">YOUTUBE MUSIC</span></div>
+      <div class="song"><canvas class="px" id="m-art" style="width:96px;height:96px;box-shadow:0 0 0 2px #0b0d16,0 0 0 4px #6e7494,0 0 0 6px #0b0d16"></canvas><div><b id="m-title">Night Drive</b><span id="m-artist">Pixel Waves</span></div></div>
+      <div class="bar16"><i id="m-bar" style="width:30%"></i></div>
+      <div class="row"><span id="m-pos">1:02</span><span id="m-len">3:30</span></div>
+      <div class="ctrls"><span class="chip" id="m-prev">|&lt;</span><span class="chip" id="m-play">||</span><span class="chip" id="m-next">&gt;|</span></div>
+      <div class="vol" id="m-vol">KNOB = VOLUME 60%</div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="help" id="help">
+      <div><b>PRESET 1-4</b>HOME · FOCUS · ALERTS · MUSIC</div>
+      <div><b>KNOB TURN</b>change value / scroll</div>
+      <div><b>KNOB PRESS</b>start, pause, select</div>
+      <div><b>BACK</b>reset / go home</div>
+      <div><b>MENU</b>show or hide this help</div>
+    </div>
+
+    <div class="tabs" id="tabs">
+      <div data-tab="home"><canvas class="px" data-icon="home"></canvas><small>1</small><span>HOME</span></div>
+      <div data-tab="focus"><canvas class="px" data-icon="focus"></canvas><small>2</small><span>FOCUS</span></div>
+      <div data-tab="alerts"><canvas class="px" data-icon="alerts"></canvas><small>3</small><span>ALERTS</span> <span class="count" id="acount">0</span></div>
+      <div data-tab="music"><canvas class="px" data-icon="music"></canvas><small>4</small><span>MUSIC</span></div>
+    </div>
+  </div>
+
+  <div class="knob" id="knob" title="Scroll here, or use arrow keys. Click = knob press."></div>
+  <div class="menubtn" id="menubtn" title="Menu (M)"></div>
+  <div class="backbtn" id="backbtn" title="Back (Backspace)"></div>
+</div>
+
+<div class="sim">
+  <fieldset><legend>Fake PC data (the real PC part sends this later)</legend>
+    <p>App in front:
+      <select id="appsel"></select></p>
+    <p>Send a test alert:
+      <button data-alert="claude">Claude</button><button data-alert="chatgpt">ChatGPT</button>
+      <button data-alert="ytmusic">YouTube Music</button><button data-alert="gmail">Gmail</button></p>
+    <p>Weather ZIP code: <input id="zip" size="7" maxlength="10" style="padding:5px;background:#3a3a3a;color:#eee;border:1px solid #555;border-radius:5px">
+      <button id="zipgo">Use</button> <span id="zipmsg" style="color:#999"></span></p>
+    <p>Test weather: <select id="wxsel"><option value="">Live (from ZIP)</option><option>clear</option><option>cloudy</option>
+      <option>rain</option><option>snow</option><option>storm</option><option>fog</option></select>
+      <select id="daysel"><option value="">Day/night: live</option><option value="1">Day</option><option value="0">Night</option></select>
+      <select id="tempsel"><option value="">Temp: live</option><option value="10">10°F</option><option value="25">25°F</option><option value="34">34°F</option><option value="60">60°F</option></select></p>
+    <p><button id="fast">Timer speed: x1</button></p>
+  </fieldset>
+  <fieldset><legend>Device input (same keys as ThingLabs firmware)</legend>
+    <p><b>1-4</b> preset buttons · <b>M</b> menu · <b>Enter</b> knob press · <b>Backspace</b> back</p>
+    <p><b>Mouse wheel</b> on the knob, or <b>left / right arrows</b>: turn the knob</p>
+    <p>You can also tap the tabs and buttons on the screen.</p>
+  </fieldset>
+</div>
+
+<script src="pixel.js"></script>
+<script src="scene16.js"></script>
+<script>
+/* ---------- data ---------- */
+const APPS = {
+  vscode:   { name: 'VS CODE',  verb: 'CODING',   prop: 'laptop',  color: '#3fb950', mood: 'focus' },
+  claude:   { name: 'CLAUDE',   verb: 'THINKING', prop: 'laptop',  color: '#d97757', mood: 'thinking' },
+  chrome:   { name: 'CHROME',   verb: 'BROWSING', prop: 'monitor', color: '#4c8bf5', mood: 'curious' },
+  ytmusic:  { name: 'YT MUSIC', verb: 'VIBING',   prop: 'record',  color: '#ff0033', mood: 'music' },
+  premiere: { name: 'PREMIERE', verb: 'EDITING',  prop: 'reel',    color: '#9999ff', mood: 'focus' },
+  game:     { name: 'STEAM',    verb: 'GAMING',   prop: 'pad',     color: '#c084fc', mood: 'happy' },
+  idle:     { name: 'DESKTOP',  verb: 'IDLE',     prop: 'mug',     color: '#8b8b9a', mood: 'sleep' },
+};
+const ALERT_SRC = {
+  claude:  { name: 'Claude',        color: '#d97757', letter: 'C', samples: [['Reply ready', 'Your refactor plan is done.'], ['Task finished', 'Tests pass. 3 files changed.']] },
+  chatgpt: { name: 'ChatGPT',       color: '#10a37f', letter: 'G', samples: [['Response ready', 'Here is the summary you asked for.']] },
+  ytmusic: { name: 'YouTube Music', color: '#ff0033', letter: '▶', samples: [['Now playing', 'Night Drive · Pixel Waves'], ['New release', 'An artist you follow posted an album.']] },
+  gmail:   { name: 'Gmail',         color: '#ea4335', letter: 'M', samples: [['Alex Kim', 'Re: Friday plans: sounds good to me'], ['GitHub', '[thingy] New issue opened']] },
+};
+
+const S = {
+  tab: 'home', app: 'vscode', help: false,
+  timer: { mode: 'focus', len: { focus: 25, break: 5 }, left: 25 * 60, running: false, last: 0 },
+  today: JSON.parse(localStorage.getItem('thingy.today') || '{"day":"","min":0,"sessions":0}'),
+  alerts: [], sel: 0, toastUntil: 0, surpriseUntil: 0, celebrateUntil: 0,
+  music: { playing: true, pos: 62, len: 210, vol: 60 },
+  speed: 1, lastInput: performance.now(),
+  weather: { kind: 'clear', temp: null, isDay: null, place: '' },   // live data from the ZIP code
+  wxTest: '', dayTest: '', tempTest: '',                                           // test overrides
+};
+const todayKey = new Date().toDateString();
+if (S.today.day !== todayKey) S.today = { day: todayKey, min: 0, sessions: 0 };
+
+/* ---------- pixel drawing ---------- */
+const cv = document.getElementById('scene'), g = cv.getContext('2d');
+g.imageSmoothingEnabled = false;
+const rect = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+// Color helper: f > 0 lightens, f < 0 darkens.
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16); let r = n >> 16, gg = (n >> 8) & 255, b = n & 255;
+  const t = f < 0 ? 0 : 255, k = Math.abs(f);
+  r = Math.round(r + (t - r) * k); gg = Math.round(gg + (t - gg) * k); b = Math.round(b + (t - b) * k);
+  return '#' + ((1 << 24) | (r << 16) | (gg << 8) | b).toString(16).slice(1);
+}
+// 16-bit style sprite: each cell gets a light top/left edge and a dark bottom/right edge,
+// and the whole shape gets a dark outline.
+function sprite(map, pal, x, y, s, opts = {}) {
+  const at = (r, c) => r >= 0 && r < map.length && c >= 0 && c < map[r].length && pal[map[r][c]];
+  const e = Math.max(2, s / 4);
+  if (opts.outline !== false)
+    for (let r = 0; r < map.length; r++) for (let c = 0; c < map[r].length; c++)
+      if (at(r, c)) rect(x + c * s - e, y + r * s - e, s + 2 * e, s + 2 * e, '#08080c');
+  for (let r = 0; r < map.length; r++)
+    for (let c = 0; c < map[r].length; c++) {
+      const col = at(r, c); if (!col) continue;
+      const X = x + c * s, Y = y + r * s;
+      rect(X, Y, s, s, col);
+      if (at(r - 1, c) !== col) rect(X, Y, s, e, shade(col, .25));
+      if (at(r, c - 1) !== col) rect(X, Y, e, s, shade(col, .15));
+      if (at(r + 1, c) !== col) rect(X, Y + s - e, s, e, shade(col, -.3));
+      if (at(r, c + 1) !== col) rect(X + s - e, Y, e, s, shade(col, -.2));
+    }
+}
+// Beveled box: base color, highlight top/left, shadow bottom/right, optional outline.
+function box(x, y, w, h, col, o = {}) {
+  const e = o.e || 4;
+  if (o.outline) rect(x - e, y - e, w + 2 * e, h + 2 * e, '#08080c');
+  rect(x, y, w, h, col);
+  rect(x, y, w, e, shade(col, .22)); rect(x, y, e, h, shade(col, .12));
+  rect(x, y + h - e, w, e, shade(col, -.3)); rect(x + w - e, y, e, h, shade(col, -.22));
+  if (o.round) { const bg = o.round; rect(x - e, y - e, 2 * e, 2 * e, bg); rect(x + w - e, y - e, 2 * e, 2 * e, bg);
+    rect(x - e, y + h - e, 2 * e, 2 * e, bg); rect(x + w - e, y + h - e, 2 * e, 2 * e, bg);
+    if (o.outline) { rect(x, y, e, e, '#08080c'); rect(x + w - e, y, e, e, '#08080c'); rect(x, y + h - e, e, e, '#08080c'); rect(x + w - e, y + h - e, e, e, '#08080c'); } }
+}
+// Soft shadow under things on the desk
+const dropShadow = (x, w) => rect(x, DESK_Y - 2, w, 6, 'rgba(0,0,0,.35)');
+
+const DESK_Y = 330;
+const BODY = [
+  '..OOOOOOOOOOOOOOOOOO..',
+  '.OKKKKKKKKKKKKKKKKKKO.',
+  'OKKSSSSSSSSSSSKKNNNKKO',
+  'OKKSSSSSSSSSSSKNNNNNKO',
+  'OKKSSSSSSSSSSSKNNHNNKO',
+  'OKKSSSSSSSSSSSKNNNNNKO',
+  'OKKSSSSSSSSSSSKKNNNKKO',
+  'OKKSSSSSSSSSSSKKKKKKKO',
+  'OKKSSSSSSSSSSSKKKBKKKO',
+  'OKKSSSSSSSSSSSKKKKKKKO',
+  'OKKKKKKKKKKKKKKKKKKKKO',
+  '.OKKKKKKKKKKKKKKKKKKO.',
+  '..OOOOOOOOOOOOOOOOOO..',
+];
+const PROPS = {
+  laptop: { s: 8, map: [
+    '..GGGGGGGGGGGG..',
+    '..GDDDDDDDDDDG..',
+    '..GDDDDDDDDDDG..',
+    '..GDDDDDDDDDDG..',
+    '..GDDDDDDDDDDG..',
+    '..GDDDDDDDDDDG..',
+    '..GDDDDDDDDDDG..',
+    '..GGGGGGGGGGGG..',
+    '.LLLLLLLLLLLLLL.',
+    'LLLLLLLLLLLLLLLL'], pal: { G: '#9a9aa8', D: '#0d1117', L: '#c9c9d4' } },
+  monitor: { s: 8, map: [
+    'GGGGGGGGGGGGGGGG',
+    'GRYVGGGGGGGGGGGG',
+    'GBBBBBBBBBBBBBBG',
+    'GBWWWWWWBBBBBBBG',
+    'GBBBBBBBBBBBBBBG',
+    'GBWWWWWWWWWWBBBG',
+    'GBWWWWWWWWBBBBBG',
+    'GBBBBBBBBBBBBBBG',
+    'GBWWWWWWWBBBBBBG',
+    'GGGGGGGGGGGGGGGG',
+    '......GGGG......',
+    '.....GGGGGG.....'], pal: { G: '#9a9aa8', R: '#ff5f56', Y: '#ffbd2e', V: '#27c93f', B: '#1d3557', W: '#a8c5e6' } },
+  record: { s: 8, map: [
+    '..............A.',
+    '.....RRRRRR...A.',
+    '...RRRRRRRRRRA..',
+    '..RRRRRCCRRRRR..',
+    '...RRRRRRRRRR...',
+    '.....RRRRRR.....',
+    'WWWWWWWWWWWWWWWW',
+    'WWWWWWWWWWWWWWWW'], pal: { R: '#1a1a1a', C: '#ff0033', A: '#c9c9d4', W: '#b07a4f' } },
+  pad: { s: 8, map: [
+    '..PPPPPPPPPPPP..',
+    '.PPPPPPPPPPPPPP.',
+    'PPWPPPPPPPPRPPPP',
+    'PWWWPPPPPPRPYPPP',
+    'PPWPPPPPPPPGPPPP',
+    'PPPPPPPPPPPPPPPP',
+    'PPPP........PPPP',
+    '.PP..........PP.'], pal: { P: '#4b4b5c', W: '#f2efe6', R: '#ff5f56', Y: '#ffbd2e', G: '#27c93f' } },
+  mug: { s: 8, map: [
+    '.WWWWWWW..',
+    '.WOOOOOW..',
+    '.WOOOOOWWW',
+    '.WOOOOOW.W',
+    '.WOOOOOWWW',
+    '.WOOOOOW..',
+    '..WWWWW...'], pal: { W: '#f2efe6', O: '#ff6a1f' } },
+  clock: { s: 8, map: [
+    '.B........B.',
+    'BBB.RRRR.BBB',
+    '.BRRRRRRRRB.',
+    '.RRWWWWWWRR.',
+    'RRWWWWKWWWRR',
+    'RRWWWWKWWWRR',
+    'RRWWWWKKKWRR',
+    'RRWWWWWWWWRR',
+    '.RRWWWWWWRR.',
+    '.RRRRRRRRRR.',
+    '..RRRRRRRR..',
+    '.R........R.'], pal: { B: '#c9c9d4', R: '#ff6a1f', W: '#f2efe6', K: '#121218' } },
+};
+
+let tick = 0;
+function drawRoom() {
+  rect(0, 0, 800, 480, '#121218');                                   // clear the whole frame (old legs stayed below the desk)
+  // wall: dark gradient in bands with a dither line between them
+  const bands = ['#121218', '#14141b', '#16161e', '#181821', '#1a1a24'];
+  bands.forEach((c, i) => { rect(0, i * 66, 800, 66, c); for (let x = (i % 2) * 4; x < 800; x += 8) rect(x, i * 66, 4, 4, bands[Math.max(0, i - 1)]); });
+  for (let x = 0; x < 800; x += 64) rect(x, 0, 2, DESK_Y, 'rgba(255,255,255,.015)');   // faint wallpaper stripes
+  // window + sill
+  drawWindow(48, 54, 134, 94);
+  box(32, 158, 166, 8, '#3a3a48', { outline: true });
+  // shelf with brackets, books, speaker
+  box(560, 150, 180, 8, '#8a5a3b', { outline: true });
+  rect(576, 158, 6, 12, '#5a3a26'); rect(718, 158, 6, 12, '#5a3a26');
+  [['#ff6a1f', 14, 40], ['#35c2b0', 12, 34], ['#f2efe6', 16, 44], ['#3a6ea5', 10, 30], ['#ffd23f', 14, 38]]
+    .reduce((x, [c, w, hh]) => { box(x, 150 - hh, w, hh, c, { e: 2, outline: true }); rect(x + 2, 150 - hh + 8, w - 4, 3, shade(c, -.35)); rect(x + 2, 150 - 10, w - 4, 3, shade(c, -.35)); return x + w + 4; }, 580);
+  box(680, 124, 26, 26, '#4b4b5c', { outline: true, e: 2 });
+  rect(686, 130, 14, 14, '#1a1a22'); rect(690, 134, 6, 6, '#2c2c38'); rect(690, 134, 2, 2, '#55556a');
+  // plant (pot with rim, leaves in three greens)
+  dropShadow(646, 34);
+  box(652, DESK_Y - 24, 24, 24, '#ff6a1f', { outline: true, e: 2 }); box(648, DESK_Y - 30, 32, 7, '#c45216', { outline: true, e: 2 });
+  rect(662, DESK_Y - 48, 4, 18, '#2f7a34');
+  sprite(['..GG.....', '.GLGG..gg', 'GLLGg.gLg', '.GGg.gLGg', '...gGGg..'], { G: '#2f9e44', L: '#6fd27a', g: '#1f6e2e' }, 644, DESK_Y - 62, 4, { outline: false });
+  // pencil cup
+  dropShadow(716, 30);
+  [['#ffd23f', 724, 18], ['#ff6a1f', 731, 14], ['#35c2b0', 737, 22]].forEach(([c, x, hh]) => { rect(x, DESK_Y - 28 - hh, 4, hh, c); rect(x, DESK_Y - 30 - hh, 4, 3, '#f2efe6'); });
+  box(718, DESK_Y - 30, 26, 30, '#3a6ea5', { outline: true, e: 2 });
+  for (let yy = DESK_Y - 24; yy < DESK_Y - 4; yy += 6) rect(722, yy, 18, 2, shade('#3a6ea5', -.25));
+  // book stack
+  dropShadow(38, 64);
+  box(40, DESK_Y - 12, 60, 12, '#35c2b0', { outline: true, e: 2 }); rect(44, DESK_Y - 8, 52, 2, '#f2efe6');
+  box(46, DESK_Y - 22, 52, 10, '#f2efe6', { outline: true, e: 2 }); rect(50, DESK_Y - 18, 44, 2, '#c9c2b0');
+  box(42, DESK_Y - 30, 56, 8, '#ff6a1f', { outline: true, e: 2 });
+}
+function drawDesk() {
+  rect(16, DESK_Y - 4, 768, 30, '#08080c');                          // outline
+  rect(20, DESK_Y, 760, 10, '#b07a4f');
+  rect(20, DESK_Y, 760, 2, '#d39a68');                                 // top highlight
+  for (let x = 40; x < 760; x += 90) rect(x, DESK_Y + 5, 40, 2, '#9b6a43');   // wood grain
+  rect(20, DESK_Y + 10, 760, 12, '#8a5a3b');
+  rect(20, DESK_Y + 10, 760, 2, '#6b4630');
+  for (let x = 70; x < 760; x += 130) rect(x, DESK_Y + 15, 60, 2, '#7a4f33');
+  rect(20, DESK_Y + 20, 760, 2, '#5a3a26');
+  [40, 746].forEach(x => { rect(x - 4, DESK_Y + 22, 22, 72, '#08080c'); rect(x, DESK_Y + 22, 14, 70, '#6b4630'); rect(x, DESK_Y + 22, 3, 70, '#8a5a3b'); rect(x + 11, DESK_Y + 22, 3, 70, '#4a2f20'); });
+  rect(16, DESK_Y + 92, 768, 4, 'rgba(0,0,0,.25)');                  // floor shadow
+}
+
+function moodNow() {
+  const now = performance.now(), T = S.timer;
+  if (now < S.celebrateUntil) return 'happy';
+  if (now < S.surpriseUntil) return 'surprised';
+  if (T.running) return T.mode === 'focus' ? 'focus' : 'calm';
+  if (S.tab === 'focus') return 'ready';                       // waiting for you to start
+  if (S.tab === 'alerts') return S.alerts.some(a => !a.read) ? 'curious' : 'calm';
+  if (S.tab === 'music') return S.music.playing ? 'music' : 'normal';
+  if (now - S.lastInput > 60000 && S.app === 'idle') return 'sleep';
+  return APPS[S.app].mood;
+}
+
+// Thingy: the A5 "LCD" bot. Sizes in units of U px.
+const BOT = { w: 15, h: 20, body: '#3d4a5c', shade: '#2a3341', scr: [2, 2, 11, 10], lcd: '#9bbc0f', lcdDark: '#8bac0f', face: '#0f380f', boot: '#ffd23f' };
+function drawThingy(X, Y, mood, appColor) {
+  const U = 8, b = BOT, W = b.w * U, H = b.h * U;
+  const BODY = b.body, HI = shade(BODY, .25), LO = shade(BODY, -.35), OUT = '#08080c';
+  const bob = (mood === 'music' || mood === 'happy') ? (tick % 4 < 2 ? 0 : -4) : 0;
+  Y += bob;
+  // legs + boots under the desk (two tones, white soles, shine)
+  const step = mood === 'happy' && tick % 4 >= 2 ? 6 : 0;
+  [[X + W * 0.28, 0], [X + W * 0.62, step]].forEach(([lx, st]) => {
+    rect(lx - 2, DESK_Y + 22, U + 4, 52 - st, OUT); rect(lx, DESK_Y + 22, U, 52 - st, LO); rect(lx, DESK_Y + 22, 3, 52 - st, shade(LO, .2));
+    const by = DESK_Y + 70 - st;
+    rect(lx - 10, by - 2, 30, 20, OUT);
+    rect(lx - 8, by, 26, 12, b.boot); rect(lx - 8, by, 26, 3, shade(b.boot, .45)); rect(lx + 12, by + 3, 6, 9, shade(b.boot, -.25));
+    rect(lx - 8, by + 12, 26, 4, '#f2efe6'); rect(lx - 4, by + 3, 4, 3, '#fff8d0');
+  });
+  // side knob ("ear"): ridged, three tones
+  rect(X + W - 2, Y + 36, 22, 28, OUT);
+  rect(X + W, Y + 38, 16, 24, '#2a2a33'); rect(X + W, Y + 38, 16, 3, '#55556a');
+  for (let k = 0; k < 4; k++) rect(X + W + 3 + k * 4, Y + 42, 2, 18, k === (tick >> 1) % 4 ? '#6a6a80' : '#1c1c22');
+  // four buttons on top
+  for (let i = 0; i < 4; i++) { const bx = X + 16 + i * 22; rect(bx - 2, Y - 10, 18, 12, OUT); rect(bx, Y - 8, 14, 8, LO); rect(bx, Y - 8, 14, 2, HI); }
+  // body: rounded box with bevel
+  box(X, Y, W, H, BODY, { outline: true, e: 4, round: '#08080c' });
+  rect(X + 4, Y + 4, 4, H - 12, HI);                                         // long highlight
+  rect(X + W - 8, Y + 8, 4, H - 16, shade(BODY, -.18));
+  // screen bezel and LCD
+  const [sx, sy, sw, sh] = b.scr, SX = X + sx * U, SY = Y + sy * U, SW = sw * U, SH = sh * U;
+  rect(SX - 8, SY - 8, SW + 16, SH + 16, '#1c2230'); rect(SX - 8, SY - 8, SW + 16, 4, '#141924');
+  rect(SX - 8, SY + SH + 4, SW + 16, 4, shade(BODY, .1));
+  rect(SX - 6, SY - 6, 4, 4, '#3a4256'); rect(SX + SW + 2, SY - 6, 4, 4, '#3a4256');   // screws
+  rect(SX, SY, SW, SH, b.lcd);
+  rect(SX, SY, SW, 4, b.lcdDark); rect(SX, SY, 4, SH, b.lcdDark);                    // inner shadow
+  for (let yy = 0; yy < SH; yy += 4) for (let xx = (yy / 4 % 2) * 2; xx < SW; xx += 4) rect(SX + xx, SY + yy, 1, 1, '#a9c91a');  // LCD dot grid
+  rect(SX + SW - 20, SY + 6, 12, 2, 'rgba(255,255,255,.35)'); rect(SX + SW - 10, SY + 10, 2, 8, 'rgba(255,255,255,.25)');  // glass glint
+  // D-pad style back button, speaker grille, status lamp (app color)
+  rect(X + 40, Y + 114, 24, 24, OUT); box(X + 42, Y + 116, 20, 20, '#22222a', { e: 2 });
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) rect(X + 80 + i * 6, Y + 118 + j * 6, 3, 3, LO);
+  const lamp = mood === 'surprised' && tick % 4 < 2 ? '#ff3b3b' : mood === 'sleep' ? '#3b3b48' : appColor;
+  rect(X + 94, Y + 134, 12, 12, OUT); rect(X + 96, Y + 136, 8, 8, lamp); rect(X + 96, Y + 136, 3, 3, shade(lamp, .6));
+  if (mood !== 'sleep') rect(X + 92, Y + 132, 16, 16, lamp + '22');
+  // face: 8px cells, rounded with 4px corners, and a 4px drop shadow on the LCD (Game Boy style)
+  const F = b.face, MID = '#306230';
+  const P = (c, r, w = 1, h = 1, col = F) => {
+    const x = SX + c * U, y = SY + r * U, ww = w * U, hh = h * U;
+    rect(x, y, ww, hh, col);
+    if (col === F && ww >= 16 && hh >= 16) { rect(x, y, 4, 4, b.lcd); rect(x + ww - 4, y, 4, 4, b.lcd); rect(x, y + hh - 4, 4, 4, b.lcd); rect(x + ww - 4, y + hh - 4, 4, 4, b.lcd); }
+  };
+  const shine = (c, r) => rect(SX + c * U + 8, SY + r * U + 4, 4, 4, b.lcd);   // eye highlight
+  // Face grid: 11 x 10 cells. Eyes at cols 2-3 and 7-8, so the face is centered.
+  const lx = 2, rx = 7, ey = 2, my = 8;
+  const look = S.tab === 'home' && mood !== 'sleep' ? 1 : 0;   // eyes look right, at the prop
+  const blink = tick % 40 === 0 || tick % 40 === 1;
+  const L1 = lx + look, R1 = rx + look;
+  if (mood === 'sleep') {                 // closed eyes, small mouth
+    P(lx, ey + 2, 2, 1); P(rx, ey + 2, 2, 1); P(5, my, 1, 1);
+  } else if (mood === 'happy' || mood === 'music') {   // ^ ^ eyes, open smile
+    [lx, rx].forEach(x => { P(x - 0.5, ey + 1); P(x + 0.5, ey); P(x + 1.5, ey + 1); });
+    P(3, my - 1, 5, 1); P(4, my, 3, 1);
+  } else if (mood === 'surprised') {      // big square eyes, round mouth
+    P(lx - 0.5, ey - 1, 3, 3); P(rx - 0.5, ey - 1, 3, 3); P(4, my - 1, 3, 2);
+    P(lx + 0.5, ey, 1, 1, b.lcd); P(rx + 0.5, ey, 1, 1, b.lcd);
+  } else if (mood === 'focus') {          // slanted brows, half-closed eyes, flat mouth
+    P(L1 - 0.5, ey - 1.5); P(L1 + 0.5, ey - 1, 1.5, 1);       // left brow slopes down to the center
+    P(R1 + 1.5, ey - 1.5); P(R1, ey - 1, 1.5, 1);             // right brow slopes down to the center
+    if (blink) { P(L1, ey + 2, 2, 1); P(R1, ey + 2, 2, 1); }
+    else { P(L1, ey + 1, 2, 2); P(R1, ey + 1, 2, 2); }
+    P(4, my, 3, 1);
+  } else if (mood === 'ready') {          // eager: raised brows, eyes on the clock, side grin
+    P(L1, ey - 1.5, 2, 1); P(R1, ey - 1.5, 2, 1);
+    if (blink) { P(L1, ey + 1, 2, 1); P(R1, ey + 1, 2, 1); } else { P(L1, ey, 2, 2); P(R1, ey, 2, 2); }
+    P(4, my, 3, 1); P(7, my - 1);
+  } else if (mood === 'curious') {        // one brow up, one big eye, small "o" mouth
+    P(L1, ey + 0.5, 2, 2); P(R1, ey - 0.5, 2, 3); P(R1 - 0.5, ey - 2, 3, 1);
+    P(5, my - 0.5, 1, 1);
+  } else if (mood === 'thinking') {       // eyes look up, flat mouth to one side, dots above
+    P(L1 + 0.5, ey - 0.5, 1.5, 2); P(R1 + 0.5, ey - 0.5, 1.5, 2); P(5, my, 3, 1);
+    for (let i = 0; i < 3; i++) if ((tick >> 2) % 4 > i) rect(X + W + 4 + i * 12, Y - 10, 8, 8, '#f2efe6');
+  } else if (mood === 'calm') {           // closed, relaxed eyes (u u) and a soft smile
+    [lx, rx].forEach(x => { P(x - 0.5, ey + 1); P(x + 0.5, ey + 2, 1, 1); P(x + 1.5, ey + 1); });
+    P(4, my, 3, 1);
+  } else {                                // normal: tall eyes, small smile
+    if (blink) { P(L1, ey + 1, 2, 1); P(R1, ey + 1, 2, 1); }
+    else { P(L1, ey, 2, 3); P(R1, ey, 2, 3); shine(L1, ey); shine(R1, ey); }
+    P(3, my - 1); P(4, my, 3, 1); P(7, my - 1);
+  }
+  // arms: two tones with round hands
+  const arm = (x, y, w, h) => { rect(x - 2, y - 2, w + 4, h + 4, OUT); rect(x, y, w, h, LO); rect(x, y, w, 2, shade(LO, .25)); };
+  const hand = (x, y) => { rect(x - 2, y, 20, 16, OUT); rect(x, y - 2, 16, 20, OUT); rect(x, y, 16, 16, BODY); rect(x, y, 16, 4, HI); rect(x + 12, y, 4, 16, LO); };
+  const ay = Y + H * 0.55;
+  if (mood === 'happy' || mood === 'surprised') {
+    arm(X - 16, ay - 32, 8, 40); arm(X + W + 8, ay - 32, 8, 40);
+    hand(X - 20, ay - 46); hand(X + W + 4, ay - 46);
+  } else {
+    arm(X - 16, ay, 8, 32); hand(X - 20, ay + 30);
+    const reach = S.tab === 'home' ? 7 : 3;
+    arm(X + W, ay + 24, reach * U, 8); hand(X + W + reach * U - (tick % 2) * 2, ay + 20);
+  }
+  // extras
+  g.font = '20px Silkscreen';
+  if (mood === 'sleep') { const z = tick % 16; g.fillStyle = '#8b8b9a'; g.fillText('z', X + W + 10, Y - 4 - z); g.fillText('Z', X + W + 26, Y - 20 - z); }
+  if (mood === 'surprised') { rect(X + W / 2 - 7, Y - 50, 14, 38, OUT); rect(X + W / 2 - 5, Y - 48, 10, 24, '#ff6a1f'); rect(X + W / 2 - 5, Y - 48, 4, 24, '#ffa070'); rect(X + W / 2 - 5, Y - 20, 10, 8, '#ff6a1f'); }
+  if (mood === 'music') { g.fillStyle = '#ffd23f'; g.font = '22px VT323'; g.fillText('♪', X + W + 30, Y - (tick % 12) * 2); g.fillText('♫', X - 30, Y + 10 - ((tick + 6) % 12) * 2); }
+}
+
+function drawProp(name, x) {
+  if (name === 'reel') return drawReel(x, DESK_Y);
+  const p = PROPS[name]; const h = p.map.length * p.s;
+  const y = DESK_Y - h;
+  dropShadow(x - 4, p.map[0].length * p.s + 8);
+  sprite(p.map, p.pal, x, y, p.s);
+  if (name === 'laptop') {          // scrolling code lines
+    for (let i = 0; i < 5; i++) {
+      const w = 2 + ((i * 7 + Math.floor(tick / 3)) % 7);
+      rect(x + 4 * 8, y + (1.5 + i) * 8, w * 8, 4, i % 3 === 1 ? '#ff6a1f' : APPS[S.app].color);
+    }
+  }
+  if (name === 'record') {          // spin mark
+    const a = tick % 4; const dx = [0, 16, 0, -16][a], dy = [-8, 0, 8, 0][a];
+    rect(x + 60 + dx, y + 26 + dy, 6, 6, '#555');
+  }
+  if (name === 'mug') {             // steam
+    for (let i = 0; i < 3; i++) rect(x + 16 + i * 14, y - 12 - ((tick + i * 3) % 8) * 3, 4, 8, '#555566');
+  }
+}
+function drawReel(x, base) {
+  const r = 48, cx = x + r + 10, cy = base - r - 4;
+  g.fillStyle = '#c9c9d4'; for (let yy = -r; yy <= r; yy += 6) for (let xx = -r; xx <= r; xx += 6)
+    if (xx * xx + yy * yy <= r * r) g.fillRect(cx + xx - 3, cy + yy - 3, 6, 6);
+  const rot = (tick % 8) * Math.PI / 16;
+  for (let k = 0; k < 5; k++) { const a = rot + k * 2 * Math.PI / 5; rect(cx + Math.cos(a) * 26 - 8, cy + Math.sin(a) * 26 - 8, 16, 16, '#121218'); }
+  rect(cx - 6, cy - 6, 12, 12, '#ff6a1f');
+  // film strip to the side
+  for (let i = 0; i < 6; i++) { rect(cx + 50 + i * 18, base - 14, 16, 14, '#4b4b5c'); rect(cx + 54 + i * 18, base - 10, 8, 6, ['#ff6a1f', '#35c2b0', '#ffd23f'][(i + tick) % 3]); }
+}
+
+function render() {
+  drawRoom();
+  const mood = moodNow();
+  const onPanel = S.tab !== 'home';
+  const tx = onPanel ? 130 : 190, ty = DESK_Y - 20 * 8 + 14;
+  const app = APPS[S.app];
+  let prop = app.prop;
+  if (S.tab === 'focus') prop = 'clock';
+  if (S.tab === 'music') prop = 'record';
+  drawThingy(tx, ty, mood, app.color);
+  drawDesk();
+  drawProp(prop, onPanel ? 300 : 400);
+}
+
+
+/* ---------- weather (Open-Meteo, no API key) ---------- */
+// WMO weather codes -> one of our scene kinds
+function wxKind(code) {
+  if (code === 0 || code === 1) return 'clear';
+  if (code === 2 || code === 3) return 'cloudy';
+  if (code === 45 || code === 48) return 'fog';
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
+  if (code >= 95) return 'storm';
+  if (code >= 51) return 'rain';
+  return 'cloudy';
+}
+async function fetchWeather(zip) {
+  const msg = document.getElementById('zipmsg');
+  try {
+    msg.textContent = 'Loading...';
+    const geo = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(zip)}&count=1&countryCode=US`)).json();
+    const loc = geo.results && geo.results[0];
+    if (!loc) { msg.textContent = 'ZIP not found'; return; }
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}` +
+                `&current=temperature_2m,weather_code,is_day&temperature_unit=fahrenheit`;
+    const cur = (await (await fetch(url)).json()).current;
+    S.weather = { kind: wxKind(cur.weather_code), temp: Math.round(cur.temperature_2m), isDay: cur.is_day === 1, place: loc.name };
+    msg.textContent = `${loc.name}, ${loc.admin1 || ''}: ${S.weather.kind}, ${S.weather.temp}°F`;
+    ui();
+  } catch (e) { msg.textContent = 'Weather failed: ' + e.message; }
+}
+function wxNow() {
+  const h = new Date().getHours();
+  const kind = S.wxTest || S.weather.kind;
+  const day = S.dayTest !== '' ? S.dayTest === '1' : (S.weather.isDay ?? (h >= 7 && h < 19));
+  return { kind, day };
+}
+function drawWindow(x, y, w, h) {
+  const { kind, day } = wxNow();
+  const SKY = {
+    clear:  day ? '#3a6ea5' : '#0f1a33', cloudy: day ? '#6b7f96' : '#1a2233',
+    rain:   day ? '#4a5563' : '#141a24', storm:  day ? '#2e3440' : '#0b0e14',
+    snow:   day ? '#9aa8b8' : '#2a3242', fog:    day ? '#8f969e' : '#2b2f36' };
+  rect(x - 8, y - 8, w + 16, h + 16, '#2c2c38');                  // frame
+  const flash = kind === 'storm' && tick % 37 < 2;
+  rect(x, y, w, h, flash ? '#d8e0ff' : SKY[kind]);
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+  // sun or moon
+  if (kind === 'clear' || kind === 'cloudy') {
+    if (day) rect(x + 98, y + 10, 18, 18, '#ffd23f');
+    else { rect(x + 102, y + 12, 14, 14, '#f2efe6'); rect(x + 108, y + 12, 8, 8, SKY[kind]); }
+  }
+  if (!day && kind === 'clear') [[14, 14], [40, 30], [70, 10], [86, 40], [124, 54]].forEach(([sx, sy]) => rect(x + sx, y + sy, 2, 2, '#f2efe6'));
+  // clouds
+  const nClouds = { clear: 1, cloudy: 3, rain: 4, storm: 4, snow: 3, fog: 0 }[kind];
+  const cc = kind === 'storm' || kind === 'rain' ? (day ? '#353c47' : '#2a3140') : (day ? '#d8e6f5' : '#25335a');
+  for (let i = 0; i < nClouds; i++) {
+    const cx = x + ((tick * (1 + i % 2) + i * 57) % (w + 60)) - 40, cy = y + 6 + (i * 13) % 34;
+    rect(cx, cy + 8, 40, 10, cc); rect(cx + 8, cy, 22, 10, cc);
+  }
+  // ground (white when it snows)
+  rect(x, y + h - 22, w, 22, kind === 'snow' ? '#e8eef5' : day ? '#2f5d3a' : '#0a1224');
+  // rain, snow, fog
+  if (kind === 'rain' || kind === 'storm') {
+    for (let i = 0; i < 18; i++) {
+      const rx = x + (i * 37 + tick * 3) % w, ry = y + (i * 53 + tick * 14) % h;
+      rect(rx, ry, 2, 8, '#9fc3e6');
+    }
+  }
+  if (kind === 'storm' && tick % 37 < 2) { rect(x + 60, y + 20, 4, 16, '#ffd23f'); rect(x + 56, y + 34, 4, 16, '#ffd23f'); }
+  if (kind === 'snow') {
+    for (let i = 0; i < 16; i++) {
+      const sx = x + ((i * 73) % w + Math.round(Math.sin((tick + i * 5) / 4) * 4) + w) % w, sy = y + (i * 47 + tick * 3) % h;
+      rect(sx, sy, 4, 4, '#ffffff');
+    }
+  }
+  if (kind === 'fog') for (let i = 0; i < 4; i++) rect(x + ((tick + i * 40) % (w + 80)) - 60, y + 20 + i * 18, 90, 8, 'rgba(220,225,230,.45)');
+  g.restore();
+  rect(x + w / 2 - 2, y, 4, h, '#2c2c38'); rect(x, y + h / 2 - 2, w, 4, '#2c2c38');   // window bars
+}
+
+/* ---------- 16-bit text and icons ---------- */
+let lastTime = '', lastTop = '';
+function drawTime() {
+  const T = S.timer, txt = fmt(Math.max(0, T.left));
+  const key = txt + T.mode + T.running;
+  if (key === lastTime) return; lastTime = key;
+  PixelUI.text($('f-time-c'), txt, { px: 112, family: 'VT323, monospace', ramp: T.mode === 'break' ? 'teal' : T.running ? 'orange' : 'white' });
+}
+function drawTopBar() {
+  const w = ThingyScene.wxNow(S), temp = S.tempTest !== '' ? +S.tempTest : S.weather.temp;
+  const d = new Date(), time = `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`, ampm = d.getHours() < 12 ? 'AM' : 'PM';
+  const key = time + ampm + w.kind + w.day + temp;
+  if (key === lastTop) return; lastTop = key;
+  PixelUI.text($('clock-c'), time, { px: 34, family: 'VT323, monospace', ramp: 'white' });
+  PixelUI.text($('ampm-c'), ampm, { px: 15, ramp: 'dim' });
+  const ic = (w.kind === 'clear' || w.kind === 'cloudy') && !w.day ? 'moon' : w.kind === 'clear' ? 'sun' : w.kind;
+  PixelUI.icon($('wx-i'), ic, 2);
+  PixelUI.text($('wx-c'), temp != null ? `${temp}°` : '', { px: 30, family: 'VT323, monospace', ramp: temp != null && temp <= 32 ? 'teal' : 'white' });
+}
+function drawStatic() {
+  PixelUI.icon($('logo-i'), 'bot', 2);
+  PixelUI.text($('logo-c'), 'THINGY', { px: 28, weight: 600, ramp: 'orange' });
+  document.querySelectorAll('canvas[data-icon]').forEach(cv => PixelUI.icon(cv, cv.dataset.icon, 2));
+  PixelUI.art($('m-art'), $('m-title').textContent);
+  lastTime = ''; lastTop = ''; drawTime(); drawTopBar();
+}
+Promise.all([document.fonts.load('700 16px "Pixelify Sans"'), document.fonts.load('16px VT323')]).then(() => { drawStatic(); ui(); }, drawStatic);
+
+/* ---------- UI ---------- */
+const $ = id => document.getElementById(id);
+const fmt = sec => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function setTab(t) { S.tab = t; S.help = false; if (t === 'alerts') S.sel = 0; ui(); }
+function ui() {
+  document.querySelectorAll('#tabs div').forEach(d => d.classList.toggle('active', d.dataset.tab === S.tab));
+  ['focus', 'alerts', 'music'].forEach(p => $('p-' + p).classList.toggle('on', S.tab === p));
+  $('help').classList.toggle('on', S.help);
+  $('status').style.display = S.tab === 'home' ? 'block' : 'none';
+  const app = APPS[S.app];
+  $('status').innerHTML = `<b>NOW</b><span class="dot" style="background:${app.color}"></span>${app.name}<br>${app.verb}`;
+  // timer
+  const T = S.timer, br = T.mode === 'break';
+  $('f-title').textContent = br ? 'BREAK' : 'FOCUS';
+  $('seg-focus').className = br ? '' : 'on';
+  $('seg-break').className = br ? 'on break' : '';
+  drawTime();
+  $('f-go').textContent = T.running ? 'PAUSE' : (br ? 'START BREAK' : 'START FOCUS');
+  $('f-go').className = 'go' + (T.running ? ' pause' : br ? ' break' : '');
+  $('f-today').textContent = `TODAY ${S.today.min} MIN · ${S.today.sessions} SESSIONS`;
+  const badge = $('badge'), held = S.alerts.filter(a => a.held && !a.read).length;
+  badge.className = 'badge' + (T.running ? ' on' + (br ? ' break' : '') : '');
+  badge.textContent = T.running ? `● ${br ? 'BREAK' : 'FOCUS'} ${fmt(T.left)}` : '';
+  if (T.running && !br && held) badge.textContent += ` · ${held} HELD`;
+  // alerts
+  const unread = S.alerts.filter(a => !a.read).length;
+  $('acount').textContent = unread; $('acount').classList.toggle('on', unread > 0);
+  $('alist').innerHTML = S.alerts.length ? S.alerts.slice(Math.max(0, S.sel - 4), Math.max(0, S.sel - 4) + 6).map((a) => {
+    const i = S.alerts.indexOf(a), src = ALERT_SRC[a.src];
+    return `<div class="aitem${i === S.sel ? ' sel' : ''}${a.read ? ' read' : ''}"><div class="aico" style="background:${src.color}">${src.letter}</div>
+      <div class="atext"><b>${esc(src.name)} · ${esc(a.title)}</b><span>${esc(a.body)}</span><span>${a.time}</span></div></div>`;
+  }).join('') : '<div class="empty">NO ALERTS. ALL QUIET.</div>';
+  // music
+  const M = S.music;
+  $('m-bar').style.width = (M.pos / M.len * 100) + '%';
+  $('m-pos').textContent = fmt(M.pos).replace(/^0/, ''); $('m-len').textContent = fmt(M.len).replace(/^0/, '');
+  $('m-play').textContent = M.playing ? '||' : '>';
+  $('m-vol').textContent = `KNOB = VOLUME ${M.vol}%`;
+  drawTopBar();
+}
+
+function pushAlert(srcKey) {
+  const src = ALERT_SRC[srcKey];
+  const [title, body] = src.samples[Math.floor(Math.random() * src.samples.length)];
+  const held = S.timer.running && S.timer.mode === 'focus';  // do not disturb during focus
+  S.alerts.unshift({ src: srcKey, title, body, held, read: false,
+    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+  if (!held) {
+    const t = $('toast');
+    t.innerHTML = `<div class="aico" style="background:${src.color}">${src.letter}</div><div class="atext"><b>${esc(src.name)}</b><span>${esc(title)}</span><span>${esc(body)}</span></div>`;
+    t.classList.add('on'); S.toastUntil = performance.now() + 4000; S.surpriseUntil = performance.now() + 1500;
+  }
+  ui();
+}
+
+function timerAdjust(min) {
+  const T = S.timer; if (T.running) return;
+  T.len[T.mode] = Math.max(1, Math.min(90, T.len[T.mode] + min));
+  T.left = T.len[T.mode] * 60; ui();
+}
+function timerMode(m) { const T = S.timer; if (T.running) return; T.mode = m; T.left = T.len[m] * 60; ui(); }
+function timerToggle() { const T = S.timer; T.running = !T.running; T.last = performance.now(); ui(); }
+function timerReset() { const T = S.timer; T.running = false; T.left = T.len[T.mode] * 60; ui(); }
+function timerDone() {
+  const T = S.timer; T.running = false;
+  if (T.mode === 'focus') {
+    S.today.min += T.len.focus; S.today.sessions++; localStorage.setItem('thingy.today', JSON.stringify(S.today));
+    S.alerts.forEach(a => a.held = false);
+    T.mode = 'break';
+  } else T.mode = 'focus';
+  T.left = T.len[T.mode] * 60; S.celebrateUntil = performance.now() + 5000; ui();
+}
+
+/* ---------- input (ThingLabs key mapping) ---------- */
+function knob(dir) {
+  S.lastInput = performance.now();
+  if (S.tab === 'focus') timerAdjust(dir);
+  else if (S.tab === 'alerts') { S.sel = Math.max(0, Math.min(S.alerts.length - 1, S.sel + dir)); ui(); }
+  else if (S.tab === 'music') { S.music.vol = Math.max(0, Math.min(100, S.music.vol + dir * 5)); ui(); }
+  else { const k = Object.keys(APPS); S.app = k[(k.indexOf(S.app) + dir + k.length) % k.length]; $('appsel').value = S.app; ui(); }
+}
+function press() {
+  S.lastInput = performance.now();
+  if (S.tab === 'focus') timerToggle();
+  else if (S.tab === 'alerts' && S.alerts[S.sel]) { S.alerts[S.sel].read = true; ui(); }
+  else if (S.tab === 'music') { S.music.playing = !S.music.playing; ui(); }
+  else setTab('focus');
+}
+function back() {
+  S.lastInput = performance.now();
+  if (S.help) { S.help = false; ui(); }
+  else if (S.tab === 'focus' && !S.timer.running && S.timer.left !== S.timer.len[S.timer.mode] * 60) timerReset();
+  else if (S.tab === 'alerts' && S.alerts.length && S.alerts.every(a => a.read)) { S.alerts = []; ui(); }
+  else setTab('home');
+}
+function key(k) {
+  S.lastInput = performance.now();
+  if (k === '1') setTab('home'); else if (k === '2') setTab('focus');
+  else if (k === '3') setTab('alerts'); else if (k === '4') setTab('music');
+  else if (k === 'm' || k === 'M') { S.help = !S.help; ui(); }
+  else if (k === 'Enter') press(); else if (k === 'Backspace') back();
+  else if (k === 'ArrowRight') knob(1); else if (k === 'ArrowLeft') knob(-1);
+}
+window.addEventListener('keydown', e => { if (e.target.tagName === 'SELECT') return; key(e.key); if (['Backspace', 'Enter', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault(); });
+// On the device the knob arrives as horizontal scroll (deltaX). In the preview, vertical wheel also works.
+window.addEventListener('wheel', e => { const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (d) knob(d > 0 ? 1 : -1); e.preventDefault(); }, { passive: false });
+
+document.querySelectorAll('[data-key]').forEach(b => b.addEventListener('click', () => key(b.dataset.key)));
+document.querySelectorAll('#tabs div').forEach(d => d.addEventListener('click', () => setTab(d.dataset.tab)));
+$('knob').addEventListener('click', press);
+$('menubtn').addEventListener('click', () => key('m'));
+$('backbtn').addEventListener('click', back);
+$('f-go').addEventListener('click', timerToggle);
+$('f-minus').addEventListener('click', () => timerAdjust(-5));
+$('f-plus').addEventListener('click', () => timerAdjust(5));
+$('seg-focus').addEventListener('click', () => timerMode('focus'));
+$('seg-break').addEventListener('click', () => timerMode('break'));
+$('m-play').addEventListener('click', () => { S.music.playing = !S.music.playing; ui(); });
+$('m-next').addEventListener('click', () => { S.music.pos = 0; ui(); });
+$('m-prev').addEventListener('click', () => { S.music.pos = 0; ui(); });
+document.querySelectorAll('[data-alert]').forEach(b => b.addEventListener('click', () => pushAlert(b.dataset.alert)));
+const sel = $('appsel');
+Object.entries(APPS).forEach(([k, a]) => sel.add(new Option(`${a.name} (${a.verb.toLowerCase()})`, k)));
+sel.value = S.app;
+sel.addEventListener('change', () => { S.app = sel.value; S.lastInput = performance.now(); ui(); });
+const zipIn = $('zip');
+zipIn.value = localStorage.getItem('thingy.zip') || '';
+$('zipgo').addEventListener('click', () => { const z = zipIn.value.trim(); if (!z) return; localStorage.setItem('thingy.zip', z); fetchWeather(z); });
+zipIn.addEventListener('keydown', e => { if (e.key === 'Enter') $('zipgo').click(); e.stopPropagation(); });
+if (zipIn.value) fetchWeather(zipIn.value);
+setInterval(() => zipIn.value && fetchWeather(zipIn.value), 15 * 60 * 1000);   // refresh every 15 minutes
+$('wxsel').addEventListener('change', e => { S.wxTest = e.target.value; ui(); });
+$('tempsel').addEventListener('change', e => { S.tempTest = e.target.value; ui(); });
+$('daysel').addEventListener('change', e => { S.dayTest = e.target.value; ui(); });
+$('fast').addEventListener('click', e => { S.speed = S.speed === 1 ? 60 : 1; e.target.textContent = `Timer speed: x${S.speed}`; });
+
+/* ---------- main loop: 8 frames per second for a pixel look ---------- */
+let lastFrame = 0, lastSec = performance.now();
+function loop() {
+  const now = performance.now();
+  const T = S.timer;
+  if (T.running) {
+    T.left -= (now - T.last) / 1000 * S.speed; T.last = now;
+    if (T.left <= 0) timerDone();
+  }
+  if (now - lastSec >= 1000) {
+    lastSec = now;
+    if (S.music.playing) { S.music.pos++; if (S.music.pos > S.music.len) S.music.pos = 0; }
+    ui();
+  } else if (T.running) { drawTime(); }
+  if (now > S.toastUntil) $('toast').classList.remove('on');
+  if (now - lastFrame > 125) { lastFrame = now; tick++; ThingyScene.draw(g, S, tick, APPS); }
+  requestAnimationFrame(loop);
+}
+ui(); requestAnimationFrame(loop);
+// Shortcuts for testing: index.html#focus, #alerts, #music, #alert-claude, #app-ytmusic
+(function () {
+  const h = location.hash.slice(1);
+  if (['focus', 'alerts', 'music'].includes(h)) setTab(h);
+  if (h.startsWith('alert-') && ALERT_SRC[h.slice(6)]) setTimeout(() => pushAlert(h.slice(6)), 300);
+  if (h.startsWith('weather-')) { const [k, t, d] = h.slice(8).split('-'); S.wxTest = k; $('wxsel').value = k; if (t) S.tempTest = t; if (d) S.dayTest = d; ui(); }
+  if (h.startsWith('app-') && APPS[h.slice(4)]) { S.app = h.slice(4); sel.value = S.app; ui(); }
+})();
+</script>
+</body>
+</html>

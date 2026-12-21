@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Thingy avatar options</title>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #121218; color: #f2efe6; font-family: 'Silkscreen', monospace; padding: 20px; }
+  h1 { font-size: 22px; margin: 0 0 4px; } p { color: #8b8b9a; margin: 0 0 14px; font-size: 12px; }
+  canvas { image-rendering: pixelated; display: block; }
+</style>
+</head>
+<body>
+<h1>Thingy: pick an avatar</h1>
+<p>Each row is one character. Each column is one mood. They blink and move on screen.</p>
+<canvas id="c"></canvas>
+<script>
+const MOODS = ['NORMAL', 'FOCUS', 'HAPPY', 'ALERT!', 'SLEEP'];
+const C = { ink: '#f2efe6', dark: '#0c0c14', orange: '#ff6a1f', teal: '#35c2b0', dim: '#8b8b9a' };
+
+// Each avatar: body map, palette, eye anchors (col,row of left/right eye top-left), eye colors, boots?
+const AVATARS = [
+  { id: 'A', name: 'BOT', note: 'a tiny Car Thing with a face on its screen',
+    map: ['..OOOOOOOOOOOOOOOOOO..', '.OKKKKKKKKKKKKKKKKKKO.', 'OKKSSSSSSSSSSSKKNNNKKO', 'OKKSSSSSSSSSSSKNNNNNKO',
+          'OKKSSSSSSSSSSSKNNHNNKO', 'OKKSSSSSSSSSSSKNNNNNKO', 'OKKSSSSSSSSSSSKKNNNKKO', 'OKKSSSSSSSSSSSKKKKKKKO',
+          'OKKSSSSSSSSSSSKKKBKKKO', 'OKKSSSSSSSSSSSKKKKKKKO', 'OKKKKKKKKKKKKKKKKKKKKO', '.OKKKKKKKKKKKKKKKKKKO.', '..OOOOOOOOOOOOOOOOOO..'],
+    pal: { O: '#000', K: '#3b3b48', S: C.dark, N: '#55556a', H: '#7a7a92', B: C.orange },
+    eyes: [[5, 4], [10, 4]], fg: C.ink, pupil: C.dark, legs: [5, 15], boots: C.orange },
+  { id: 'B', name: 'FUZZ', note: 'a spiky soot ball with big round eyes',
+    map: ['.......W.....W......', '...W...WW...WW..W...', '...WW.WKKW.WKKWWW...', '....WWKKKKWKKKKW....',
+          '.WWWKKKKKKKKKKKKKWW.', '..WKKKKKKKKKKKKKKKW.', 'WWKKKKKKKKKKKKKKKKWW', '.WKKKKKKKKKKKKKKKKW.',
+          'WWKKKKKKKKKKKKKKKKKW', '.WKKKKKKKKKKKKKKKKWW', 'WWKKKKKKKKKKKKKKKKW.', '.WKKKKKKKKKKKKKKKKKW',
+          '..WKKKKKKKKKKKKKKWW.', '.WWWKKKKKKKKKKKKKW..', '...WWKKKWWWKKKKWWW..', '....W.WW...WW..W....'],
+    pal: { W: C.ink, K: '#111116' }, big: true,
+    eyes: [[4, 5], [10, 5]], fg: C.ink, pupil: '#000', legs: [6, 12], boots: C.orange },
+  { id: 'C', name: 'BLOB', note: 'a soft teal slime that wobbles',
+    map: ['......OOOOOOOO......', '....OOTTTTTTTTOO....', '...OTTWTTTTTTTTTO...', '..OTTWTTTTTTTTTTTO..',
+          '..OTTTTTTTTTTTTTTO..', '.OTTTTTTTTTTTTTTTTO.', '.OTTTTTTTTTTTTTTTTO.', 'OTTTTTTTTTTTTTTTTTTO',
+          'OTTTTTTTTTTTTTTTTTTO', 'OTTTTTTTTTTTTTTTTTTO', 'OTTTTTTTTTTTTTTTTTTO', 'ODDDDDDDDDDDDDDDDDDO', '.OOOOOOOOOOOOOOOOOO.'],
+    pal: { O: '#0b3b36', T: C.teal, W: '#bff5ee', D: '#279283' },
+    eyes: [[5, 5], [11, 5]], fg: C.dark, pupil: C.ink, light: true },
+  { id: 'D', name: 'CAT', note: 'an orange desk cat',
+    map: ['.OO..............OO.', '.OKO............OKO.', '.OKKO..........OKKO.', '.OKPKOOOOOOOOOOKPKO.',
+          '.OKKKKKKKKKKKKKKKKO.', 'OKKKKKKKKKKKKKKKKKKO', 'OKKKKKKKKKKKKKKKKKKO', 'OKKKKKKKKKKKKKKKKKKO',
+          'OKKKKKKKKKKKKKKKKKKO', 'WKKKKKKKKPPKKKKKKKKW', 'OKKKKKKKKKKKKKKKKKKO', '.OKKKKKKKKKKKKKKKKO.',
+          '..OKKKKKKKKKKKKKKO..', '...OOOOOOOOOOOOOO...'],
+    pal: { O: '#000', K: '#e8892f', P: '#f4a6a6', W: C.ink },
+    eyes: [[5, 5], [11, 5]], fg: '#1a1a1a', pupil: '#ffd23f', light: true, legs: [6, 12], boots: '#f2efe6' },
+  { id: 'E', name: 'GHOST', note: 'a friendly little ghost that floats',
+    map: ['.....OOOOOOOO.....', '...OOWWWWWWWWOO...', '..OWWWWWWWWWWWWO..', '.OWWWWWWWWWWWWWWO.',
+          '.OWWWWWWWWWWWWWWO.', 'OWWWWWWWWWWWWWWWWO', 'OWWWWWWWWWWWWWWWWO', 'OWWWWWWWWWWWWWWWWO',
+          'OWWWWWWWWWWWWWWWWO', 'OWWWWWWWWWWWWWWWWO', 'OWWWWWWWWWWWWWWWWO', 'OWWWWWWWWWWWWWWWWO',
+          'OWWOOWWWOOWWWOOWWO', '.OO..OOO..OOO..OO.'],
+    pal: { O: '#9a9ab0', W: C.ink }, float: true,
+    eyes: [[4, 5], [10, 5]], fg: C.dark, pupil: C.ink, light: true },
+  { id: 'F', name: 'RETRO', note: 'an old CRT monitor with a green screen face',
+    map: ['......A.......A.....', '.......A.....A......', '........A...A.......', 'GGGGGGGGGGGGGGGGGGGG',
+          'GSSSSSSSSSSSSSSSSGGG', 'GSSSSSSSSSSSSSSSSGRG', 'GSSSSSSSSSSSSSSSSGGG', 'GSSSSSSSSSSSSSSSSGYG',
+          'GSSSSSSSSSSSSSSSSGGG', 'GSSSSSSSSSSSSSSSSGGG', 'GSSSSSSSSSSSSSSSSGGG', 'GGGGGGGGGGGGGGGGGGGG',
+          '......GGGGGGGG......', '....GGGGGGGGGGGG....'],
+    pal: { A: C.dim, G: '#cfc6b0', S: '#0d2b14', R: '#ff5f56', Y: '#ffbd2e' },
+    eyes: [[4, 6], [11, 6]], fg: '#46e06a', pupil: '#0d2b14' },
+];
+
+const S = 6, CELL_W = 170, CELL_H = 170, LEFT = 230;
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+cv.width = LEFT + MOODS.length * CELL_W; cv.height = 40 + AVATARS.length * CELL_H;
+const rect = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+const sprite = (map, pal, x, y) => map.forEach((row, r) => [...row].forEach((ch, c) => pal[ch] && rect(x + c * S, y + r * S, S, S, pal[ch])));
+
+function eyes(a, x, y, mood, t) {
+  const E = (c, r, w, h, col) => rect(x + c * S, y + r * S, w * S, h * S, col);
+  const w = a.big ? 3 : 2, h = a.big ? 4 : 3;
+  const blink = t % 40 < 2;
+  a.eyes.forEach(([c, r]) => {
+    if (mood === 'SLEEP') E(c, r + h - 1, w + 1, 1, a.fg);
+    else if (mood === 'HAPPY') { E(c, r + 2, 1, 1, a.fg); E(c + 1, r + 1, w - 1, 1, a.fg); E(c + w, r + 2, 1, 1, a.fg); }
+    else if (mood === 'ALERT!') { E(c - 1, r - 1, w + 2, h + 2, a.fg); E(c + 1, r + 1, w - 1, h - 1, a.pupil); }
+    else if (blink) E(c, r + h - 1, w, 1, a.fg);
+    else if (mood === 'FOCUS') { E(c, r + 1, w, h - 1, a.fg); E(c + w - 1, r + h - 2, 1, 1, a.pupil); E(c - 1, r, w + 1, 1, a.light ? '#000' : C.orange); }
+    else { E(c, r, w, h, a.fg); if (a.big) E(c + 1, r + 1, 2, 2, a.pupil); else if (a.light) E(c, r, 1, 1, a.pupil); }
+  });
+}
+
+function draw(t) {
+  rect(0, 0, cv.width, cv.height, '#121218');
+  g.font = '14px Silkscreen'; g.fillStyle = C.dim;
+  MOODS.forEach((m, i) => g.fillText(m, LEFT + i * CELL_W + 50, 26));
+  AVATARS.forEach((a, row) => {
+    const y0 = 40 + row * CELL_H;
+    rect(0, y0, cv.width, 1, '#2c2c38');
+    g.fillStyle = C.orange; g.font = '26px Silkscreen'; g.fillText(a.id, 16, y0 + 60);
+    g.fillStyle = C.ink; g.font = '20px Silkscreen'; g.fillText(a.name, 56, y0 + 60);
+    g.fillStyle = C.dim; g.font = '11px Silkscreen';
+    a.note.match(/.{1,26}(\s|$)/g).forEach((ln, i) => g.fillText(ln.trim(), 16, y0 + 86 + i * 16));
+    MOODS.forEach((mood, col) => {
+      const w = a.map[0].length * S, h = a.map.length * S;
+      const cx = LEFT + col * CELL_W + (CELL_W - w) / 2;
+      const deskY = y0 + 140;
+      let bob = 0;
+      if (mood === 'HAPPY') bob = t % 4 < 2 ? 0 : -6;
+      if (a.float) bob += Math.round(Math.sin(t / 3 + col) * 4) - 10;
+      const by = deskY - h - (a.legs ? 14 : 0) + bob;
+      if (a.legs) a.legs.forEach(lc => { rect(cx + lc * S, by + h, S * 2, deskY - by - h, '#0b0b0f'); rect(cx + (lc - 1) * S, deskY - 8, S * 4, 8, a.boots); });
+      sprite(a.map, a.pal, cx, by);
+      eyes(a, cx, by, mood, t + col * 7);
+      rect(LEFT + col * CELL_W + 10, deskY, CELL_W - 20, 6, '#b07a4f');
+      g.font = '18px Silkscreen';
+      if (mood === 'ALERT!') { g.fillStyle = C.orange; g.fillText('!', cx + w / 2 - 6, by - 8); }
+      if (mood === 'SLEEP') { g.fillStyle = C.dim; g.fillText('z', cx + w - 4, by - 2 - (t % 12)); g.fillText('Z', cx + w + 10, by - 16 - (t % 12)); }
+      if (mood === 'FOCUS' && a.name === 'BOT') {}
+    });
+  });
+}
+let t = 0; draw(0);
+setInterval(() => draw(++t), 125);
+</script>
+</body>
+</html>

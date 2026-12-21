@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Thingy Bot variations</title>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #121218; color: #f2efe6; font-family: 'Silkscreen', monospace; padding: 20px; }
+  h1 { font-size: 22px; margin: 0 0 4px; } p { color: #8b8b9a; margin: 0 0 14px; font-size: 12px; }
+  canvas { image-rendering: pixelated; display: block; }
+</style>
+</head>
+<body>
+<h1>Thingy Bot: variations</h1>
+<p>A walking gadget robot with a face on its screen. Each row is one version. Each column is one mood.</p>
+<canvas id="c"></canvas>
+<script>
+const MOODS = ['NORMAL', 'FOCUS', 'HAPPY', 'ALERT!', 'SLEEP'];
+const DIM = '#8b8b9a';
+// All sizes in pixel units (u). Screen = face area inside the body.
+const BOTS = [
+  { id: 'A1', name: 'CLASSIC', note: 'tall gray body, light screen, knob and back button below the face',
+    w: 16, h: 20, body: '#6c6c7c', shade: '#4e4e5c', scr: [2, 2, 12, 9], scrCol: '#cfe8c8', face: '#1a2a1a',
+    knob: [4, 14, 4], back: [11, 15], presets: true, arms: true, legs: true, limb: '#4e4e5c', boot: '#ff6a1f' },
+  { id: 'A2', name: 'ORANGE', note: 'warm orange body, cream screen, rosy cheeks',
+    w: 16, h: 19, body: '#ff6a1f', shade: '#c45216', scr: [2, 2, 12, 9], scrCol: '#fff4dc', face: '#3a1d0e', cheeks: '#ff9e9e',
+    knob: [10, 13, 4], back: [3, 14], presets: true, arms: true, legs: true, limb: '#c45216', boot: '#f2efe6' },
+  { id: 'A3', name: 'NIGHT', note: 'charcoal like the real Car Thing, glowing orange face',
+    w: 18, h: 18, body: '#2e2e38', shade: '#1c1c24', scr: [2, 2, 10, 9], scrCol: '#160c06', face: '#ff6a1f', glow: true,
+    knob: [13, 4, 4], back: [14, 12], presets: true, arms: true, legs: true, limb: '#1c1c24', boot: '#ff6a1f', antenna: true },
+  { id: 'A4', name: 'CREAM', note: 'cream body, blue screen, short and round',
+    w: 18, h: 16, body: '#efe6cf', shade: '#cbbf9f', scr: [2, 2, 14, 8], scrCol: '#9fd3ff', face: '#10243a', cheeks: '#ff9eb5',
+    knob: [3, 11, 3], back: [14, 12], presets: false, arms: true, legs: true, limb: '#cbbf9f', boot: '#3a6ea5', round: true },
+  { id: 'A5', name: 'LCD', note: 'green handheld screen, darker shell, side knob like an ear',
+    w: 15, h: 20, body: '#3d4a5c', shade: '#2a3341', scr: [2, 2, 11, 10], scrCol: '#9bbc0f', face: '#0f380f',
+    knob: [15, 5, 3], back: [6, 15], presets: true, arms: true, legs: true, limb: '#2a3341', boot: '#ffd23f', sideKnob: true },
+  { id: 'A6', name: 'MINI', note: 'tiny and wide, big face, no arms, quick little feet',
+    w: 20, h: 14, body: '#9a9aa8', shade: '#6c6c7c', scr: [2, 2, 12, 10], scrCol: '#f2efe6', face: '#121218', cheeks: '#ffb3a7',
+    knob: [15, 3, 4], back: [16, 9], presets: true, arms: false, legs: true, limb: '#6c6c7c', boot: '#ff6a1f', round: true },
+];
+
+const U = 6, CW = 170, CH = 200, LEFT = 240;
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+cv.width = LEFT + MOODS.length * CW; cv.height = 40 + BOTS.length * CH;
+const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+
+function face(b, X, Y, mood, t) {
+  const [sx, sy, sw, sh] = b.scr, F = b.face;
+  const P = (c, r, w = 1, h = 1, col = F) => R(X + (sx + c) * U, Y + (sy + r) * U, w * U, h * U, col);
+  const cx = Math.floor(sw / 2), ey = Math.floor(sh * 0.35), lx = cx - 3, rx = cx + 2, my = ey + 3;
+  const blink = t % 40 < 2;
+  if (b.cheeks && (mood === 'NORMAL' || mood === 'HAPPY')) { P(lx - 1, my - 1, 2, 1, b.cheeks); P(rx + 1, my - 1, 2, 1, b.cheeks); }
+  if (mood === 'SLEEP') { P(lx, ey + 1, 2, 1); P(rx, ey + 1, 2, 1); P(cx - 1, my, 1, 1); }
+  else if (mood === 'HAPPY') {
+    [lx, rx].forEach(x => { P(x, ey + 1); P(x + 1, ey); P(x + 2, ey + 1); });
+    P(cx - 2, my, 4, 1); P(cx - 1, my + 1, 2, 1, b.cheeks || F);
+  } else if (mood === 'ALERT!') {
+    P(lx, ey - 1, 2, 3); P(rx, ey - 1, 2, 3); P(cx - 1, my, 2, 2);
+  } else if (mood === 'FOCUS') {
+    P(lx, ey + 1, 2, 1); P(rx, ey + 1, 2, 1); P(lx - 1, ey - 1, 2, 1); P(rx + 1, ey - 1, 2, 1); P(cx - 1, my, 2, 1);
+  } else {
+    if (blink) { P(lx, ey + 1, 1, 1); P(rx + 1, ey + 1, 1, 1); } else { P(lx, ey, 1, 2); P(rx + 1, ey, 1, 2); }
+    P(cx - 2, my, 1, 1); P(cx - 1, my + 1, 2, 1); P(cx + 1, my, 1, 1);
+  }
+}
+
+function bot(b, X, Y, mood, t) {
+  const W = b.w * U, H = b.h * U, L = b.limb;
+  // legs + boots
+  if (b.legs) {
+    const step = mood === 'HAPPY' ? (t % 4 < 2 ? 0 : U) : 0;
+    [[0.28, 0], [0.62, step]].forEach(([f, s]) => {
+      const lx = X + W * f;
+      R(lx, Y + H, U, 4 * U - s, L);
+      R(lx - U, Y + H + 4 * U - s, 3 * U, 2 * U, b.boot);
+    });
+  }
+  // arms
+  if (b.arms) {
+    const up = mood === 'HAPPY' || mood === 'ALERT!';
+    const ay = Y + H * 0.55;
+    if (up) { R(X - 2 * U, ay - 4 * U, U, 4 * U, L); R(X + W + U, ay - 4 * U, U, 4 * U, L); R(X - U, ay, U, U, L); R(X + W, ay, U, U, L);
+      R(X - 2.5 * U, ay - 5.5 * U, 2 * U, 2 * U, b.body); R(X + W + 0.5 * U, ay - 5.5 * U, 2 * U, 2 * U, b.body); }
+    else { R(X - U, ay, U, U, L); R(X - 2 * U, ay, U, 4 * U, L); R(X + W, ay, U, U, L); R(X + W + U, ay, U, 4 * U, L);
+      R(X - 2.5 * U, ay + 4 * U, 2 * U, 2 * U, b.body); R(X + W + 0.5 * U, ay + 4 * U, 2 * U, 2 * U, b.body); }
+  }
+  // antenna
+  if (b.antenna) { R(X + W - 4 * U, Y - 4 * U, U, 4 * U, L); R(X + W - 4.5 * U, Y - 5.5 * U, 2 * U, 2 * U, t % 10 < 5 ? '#ff6a1f' : '#6b2a0a'); }
+  // presets on top (like the real Car Thing)
+  if (b.presets) for (let i = 0; i < 4; i++) R(X + (2 + i * ((b.w - 4) / 4)) * U, Y - U, ((b.w - 4) / 4 - 1) * U, U, b.shade);
+  // body with outline and shading
+  R(X - 2, Y - 2, W + 4, H + 4, '#000');
+  if (b.round) { R(X - 2, Y - 2, 4, 4, '#121218'); R(X + W - 2, Y - 2, 4, 4, '#121218'); }
+  R(X, Y, W, H, b.body);
+  R(X, Y + H - U, W, U, b.shade); R(X + W - U, Y, U, H, b.shade);
+  // screen
+  const [sx, sy, sw, sh] = b.scr;
+  R(X + sx * U - U / 2, Y + sy * U - U / 2, sw * U + U, sh * U + U, b.shade);
+  R(X + sx * U, Y + sy * U, sw * U, sh * U, b.scrCol);
+  if (b.glow) R(X + sx * U, Y + sy * U, sw * U, 2, '#ff6a1f');
+  face(b, X, Y, mood, t);
+  // knob + back button
+  const [kx, ky, kr] = b.knob;
+  if (b.sideKnob) { R(X + W, Y + ky * U, 2 * U, kr * U, '#22222a'); R(X + W + U, Y + (ky + 1) * U, U, U, '#55556a'); }
+  else { R(X + kx * U, Y + ky * U, kr * U, kr * U, '#22222a'); R(X + (kx + 0.5) * U, Y + (ky + 0.5) * U, (kr - 1) * U, (kr - 1) * U, '#3b3b48'); R(X + (kx + kr / 2 - 0.5) * U, Y + (ky + 0.5) * U, U, U, '#7a7a92'); }
+  const [bx, by] = b.back; R(X + bx * U, Y + by * U, 2 * U, 2 * U, '#22222a');
+  // status lamp
+  R(X + (b.w - 3) * U, Y + (b.h - 3) * U, U, U, mood === 'ALERT!' && t % 4 < 2 ? '#ff3b3b' : mood === 'SLEEP' ? '#3b3b48' : '#3fb950');
+}
+
+function draw(t) {
+  R(0, 0, cv.width, cv.height, '#121218');
+  g.font = '14px Silkscreen'; g.fillStyle = DIM;
+  MOODS.forEach((m, i) => g.fillText(m, LEFT + i * CW + 50, 26));
+  BOTS.forEach((b, row) => {
+    const y0 = 40 + row * CH;
+    R(0, y0, cv.width, 1, '#2c2c38');
+    g.fillStyle = '#ff6a1f'; g.font = '24px Silkscreen'; g.fillText(b.id, 16, y0 + 56);
+    g.fillStyle = '#f2efe6'; g.font = '18px Silkscreen'; g.fillText(b.name, 72, y0 + 56);
+    g.fillStyle = DIM; g.font = '11px Silkscreen';
+    b.note.match(/.{1,28}(\s|$)/g).forEach((ln, i) => g.fillText(ln.trim(), 16, y0 + 82 + i * 16));
+    MOODS.forEach((mood, col) => {
+      const W = b.w * U, H = b.h * U, floor = y0 + CH - 16;
+      const bob = mood === 'HAPPY' ? (t % 4 < 2 ? 0 : -U) : 0;
+      const X = LEFT + col * CW + (CW - W) / 2, Y = floor - H - 6 * U + bob;
+      bot(b, X, Y, mood, t + col * 7);
+      R(LEFT + col * CW + 10, floor, CW - 20, 5, '#b07a4f');
+      g.font = '18px Silkscreen';
+      if (mood === 'ALERT!') { g.fillStyle = '#ff6a1f'; g.fillText('!', X + W / 2 - 6, Y - 12); }
+      if (mood === 'SLEEP') { g.fillStyle = DIM; g.fillText('z', X + W + 4, Y + 4 - (t % 12)); g.fillText('Z', X + W + 18, Y - 10 - (t % 12)); }
+    });
+  });
+}
+let t = 0; draw(0); setInterval(() => draw(++t), 125);
+</script>
+</body>
+</html>
