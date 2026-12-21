@@ -9,6 +9,7 @@ Thingy is a desk companion. A little robot lives in a room on the screen and rea
 - **Follows the app in front.** The robot and the screen change when you go from your editor to your browser to your music.
 - **Alerts.** It shows Windows notifications from the apps you choose (for example Claude, ChatGPT, Gmail, YouTube Music).
 - **Music.** Cover, title, progress and controls for the song that plays on the PC. The robot becomes a DJ and sings the lyrics in a speech bubble.
+- **Reads the song.** Thingy picks up words in the song title and in the lyric line that plays now (bones, fire, rain, love, snow, money, stars and more). Matching things float around it, it shakes or sways, and it says a line. With a video, the room takes the main color of the picture.
 - **Focus timer.** A focus and break timer that you control with the knob.
 - **A room that changes.** Live weather in the window, day and night, a new public-domain painting on the wall every 20 minutes, and decorations on holidays.
 - **Five looks.** 8-bit, 16-bit, 32-bit, 64-bit and HD. Each look has its own drawings.
@@ -34,6 +35,13 @@ The song and the video in these two clips are a demo that the app draws itself. 
 | ![The five looks in turn](docs/looks.gif) | ![Six of the avatars in turn](docs/avatars.gif) |
 
 The same clips are in [docs/video](docs/video) as MP4 files.
+
+### Song cues
+
+Skulls and bones for "Bones Shake", flames when the lyric line says "fire", hearts and the video color for a love song.
+
+![Song cues](docs/cues.gif)
+![Song cues in six cases](docs/song-vibes.png)
 
 ## Screens
 
