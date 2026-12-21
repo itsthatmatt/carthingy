@@ -1,6 +1,6 @@
 # Thingy
 
-Thingy is a desk companion for the Spotify Car Thing. A little robot lives in a room on the screen and reacts to what you do on your PC. It has five looks from 8-bit pixel art to HD, live weather, wall art that changes, music with lyrics, alerts and a focus timer. It is a [DeskThing](https://deskthing.app) app.
+Thingy is a desk companion. A little robot lives in a room on the screen and reacts to what you do on your computer. It runs on a Spotify Car Thing (as a [DeskThing](https://deskthing.app) app) and as a small window on Windows and macOS. It has five looks from 8-bit pixel art to HD, live weather, wall art that changes, music with lyrics, alerts and a focus timer.
 
 ![Thingy in its room](docs/room.png)
 
