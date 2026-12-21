@@ -19,6 +19,12 @@ Thingy is a desk companion for the Spotify Car Thing. A little robot lives in a 
 
 ## See it move
 
+| Sings the lyrics | Shows the video that plays on your PC |
+| --- | --- |
+| ![Thingy sings the lyrics in a speech bubble](docs/sing.gif) | ![The Music tab shows the video](docs/video.gif) |
+
+The song and the video in these two clips are a demo that the app draws itself. On your PC, Thingy shows the real video and the real lyrics.
+
 | Free throw into the trash can | DJ while music plays |
 | --- | --- |
 | ![Thingy throws a paper ball](docs/freethrow.gif) | ![Thingy at the DJ decks](docs/dj.gif) |
