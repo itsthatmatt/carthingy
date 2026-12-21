@@ -8,3 +8,5 @@ firmware/
 *.log
 .DS_Store
 Thumbs.db
+desktop/build/
+desktop/release/

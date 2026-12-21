@@ -2,6 +2,7 @@
 // Works for Chrome tabs (YouTube, YouTube Music), Spotify, and most players. No install needed:
 // Windows PowerShell 5.1 can call the Windows media API directly.
 import { spawn, ChildProcess } from 'node:child_process';
+import { startMacMedia, stopMacMedia, macMediaCommand } from './mac';
 
 export type Media = { app: string; source: string; title: string; artist: string; album: string; playing: boolean; pos: number; len: number; art: string | null; rawPos?: number; age?: number };
 
@@ -121,6 +122,8 @@ let poll: ChildProcess | null = null, control: ChildProcess | null = null, runni
 let clock = { key: '', raw: -1, pos: 0, at: 0, playing: false };
 
 export function startMedia(onMedia: (m: Media) => void) {
+  if (process.platform === 'darwin') return startMacMedia(onMedia);
+  if (process.platform !== 'win32') return;
   running = true;
   let lastArt: string | null = null, artFor = '';
   const runPoll = () => {
@@ -165,8 +168,9 @@ export function startMedia(onMedia: (m: Media) => void) {
 }
 
 export function mediaCommand(cmd: string) {
+  if (process.platform === 'darwin') return macMediaCommand(cmd);
   if (!['toggle', 'play', 'pause', 'next', 'previous', 'volup', 'voldown', 'mute'].includes(cmd)) return;
   control?.stdin?.write(cmd + '\n');
 }
 
-export function stopMedia() { running = false; poll?.kill(); control?.kill(); poll = control = null; }
+export function stopMedia() { stopMacMedia(); running = false; poll?.kill(); control?.kill(); poll = control = null; }

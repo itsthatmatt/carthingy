@@ -92,6 +92,7 @@ function toAlert(n: any): ThingyAlert | null {
 let child: ChildProcess | null = null;
 
 export function startNotifications(onAlert: (a: ThingyAlert) => void, onHistory: (a: ThingyAlert[]) => void) {
+  if (process.platform !== 'win32') return;   // Windows only: other systems do not let an app read notifications
   const run = (cmds: string[][]) => {
     const [cmd, ...args] = cmds[0];
     const env = { ...process.env, LOCALAPPDATA: process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local') };

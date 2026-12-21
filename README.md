@@ -45,6 +45,10 @@ The same clips are in [docs/video](docs/video) as MP4 files.
 | --- | --- |
 | ![Christmas decorations](docs/christmas.png) | ![Halloween decorations](docs/halloween.png) |
 
+## Desktop app (Windows and macOS)
+
+Thingy also runs as a small window on your PC or Mac. You do not need a Car Thing or DeskThing for that. This part is new: see [desktop/README.md](desktop/README.md) for how to run it and for what works on each system.
+
 ## What you need
 
 - A Spotify Car Thing with firmware that DeskThing supports (for example Thing Labs).

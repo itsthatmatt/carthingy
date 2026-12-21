@@ -41,7 +41,8 @@ function openOnPc(url: string) {
   try {
     const u = new URL(url);
     if (u.protocol !== 'https:' || !['music.youtube.com', 'www.youtube.com'].includes(u.hostname)) return;
-    spawn('rundll32', ['url.dll,FileProtocolHandler', u.toString()], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    const [cmd, args] = process.platform === 'win32' ? ['rundll32', ['url.dll,FileProtocolHandler', u.toString()]] : process.platform === 'darwin' ? ['open', [u.toString()]] : ['xdg-open', [u.toString()]];
+    spawn(cmd as string, args as string[], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
     console.log('[open]', u.toString());
   } catch (e) { console.error('Open failed', e); }
 }

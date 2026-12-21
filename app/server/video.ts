@@ -105,6 +105,7 @@ let proc: ChildProcess | null = null, forTitle = '';
 
 // Start (or keep) the mirror for this video title. onFrame gets a data URL, or null when no video shows.
 export function startVideo(title: string, onFrame: (url: string | null) => void) {
+  if (process.platform !== 'win32') return;   // Windows only for now
   // Chrome's window title is the active tab's title, which starts with the video title.
   const part = title.replace(/\s+/g, ' ').trim().slice(0, 28);
   if (!part) return stopVideo();

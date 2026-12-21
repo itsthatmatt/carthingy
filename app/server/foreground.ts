@@ -1,6 +1,7 @@
 // Reads the app in front on Windows, plus how long the PC has been idle.
 // Uses a small PowerShell loop (built into Windows, no .NET SDK needed).
 import { spawn, ChildProcess } from 'node:child_process';
+import { startMacForeground, stopMacForeground } from './mac';
 
 export type Foreground = { app: string; process: string; title: string; idle: number };
 
@@ -60,6 +61,8 @@ export function classify(proc: string, title: string, idle: number): string {
 let child: ChildProcess | null = null;
 
 export function startForeground(onChange: (f: Foreground) => void) {
+  if (process.platform === 'darwin') return startMacForeground(classify, onChange);
+  if (process.platform !== 'win32') return;   // other systems: no app detection yet
   const run = () => {
     const encoded = Buffer.from(PS, 'utf16le').toString('base64');
     child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded], { windowsHide: true });
@@ -86,4 +89,4 @@ export function startForeground(onChange: (f: Foreground) => void) {
   run();
 }
 
-export function stopForeground() { const c = child; child = null; c?.kill(); }
+export function stopForeground() { stopMacForeground(); const c = child; child = null; c?.kill(); }
