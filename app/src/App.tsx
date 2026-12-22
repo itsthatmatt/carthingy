@@ -5,7 +5,7 @@ import { DEVICE_CLIENT } from '@deskthing/types';
 import { APPS, CONTEXT } from './data';
 import { drawScene, wxNow, botPos, artBox } from './scene';
 import { PixelUI } from './pixel';
-import { S, useStore, changed, setTab, pushAlert, sourceInfo, timerAdjust, timerMode, timerToggle, timerTick, music, key, knob, press, setForeground, contextTick, usageTick, visibleAlerts, hm, thoughtTick, thoughtAction, showThought, onMedia, musicTick, cycleBits, toggleView, AVATARS, stepAvatar, menu, finishSetup, onLyrics, lyricNow, livePos, toggleSing, nudgeLyrics, bitsLabel, type Tab, onArt, nextArt, onPrefs } from './store';
+import { S, useStore, changed, setTab, pushAlert, sourceInfo, timerAdjust, timerMode, timerToggle, timerTick, music, key, knob, press, setForeground, contextTick, usageTick, visibleAlerts, hm, thoughtTick, thoughtAction, showThought, onMedia, musicTick, cycleBits, toggleView, cycleTrain, TRAIN_NAMES, AVATARS, stepAvatar, menu, finishSetup, onLyrics, lyricNow, livePos, toggleSing, nudgeLyrics, bitsLabel, type Tab, onArt, nextArt, onPrefs } from './store';
 import { pcDate, setPcClock } from './clock';
 
 const fmt = (sec: number) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
@@ -383,6 +383,7 @@ function Help() {
     ['PIXEL LOOK', bitsLabel(s.bits), cycleBits],
     ['VIEW', s.view === 'depth' ? 'RAISED' : 'FRONT', toggleView],
     ['SING-ALONG', s.singAlong ? 'ON' : 'OFF', toggleSing],
+    ['TOY TRAIN', TRAIN_NAMES[s.train], cycleTrain],
     ['WALL PICTURE', 'NEXT', nextArt],
   ];
   if (hasLyrics) rows.push(['LYRICS LATER', (s.lyricOffset >= 0 ? '+' : '') + (s.lyricOffset / 1000).toFixed(1) + 's', () => nudgeLyrics(500)], ['LYRICS SOONER', '-0.5s', () => nudgeLyrics(-500)]);
@@ -453,6 +454,7 @@ export default function App() {
       setInterval(() => { t++; const g = fx.createLinearGradient(0, 0, 160, 90); g.addColorStop(0, `hsl(${t * 6 % 360},80%,55%)`); g.addColorStop(1, '#123');
         fx.fillStyle = g; fx.fillRect(0, 0, 160, 90); fx.fillStyle = '#ffd34d'; fx.beginPath(); fx.arc(30 + (t * 4) % 100, 45, 14, 0, 7); fx.fill(); onFrame(fc.toDataURL('image/jpeg')); }, 160);
     }
+    { const tm = location.hash.match(/-train-(\d)/); if (tm) S.train = Number(tm[1]); }
     const bh = location.hash.match(/-b(8|16|32|64|hd)\b/); if (bh) { S.bits = (bh[1] === 'hd' ? 4096 : Number(bh[1])) as any; }
     if (location.hash.includes('-sing')) setTimeout(() => onLyrics({ title: 'Test Song', lines: [[0, 'La la la, this is a test line'], [60000, 'Second line']] }), 1600);
     if (location.hash.includes('-sing')) setTimeout(showThought, 1700);

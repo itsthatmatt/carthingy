@@ -23,6 +23,8 @@ export const S = {
   lyricOffset: 0, lyricAuto: false, lyricHow: '',                    // ms, set with the SYNC buttons on the Music tab, saved per song
   singAlong: localStorage.getItem('thingy.sing') !== '0',
   vid: { r: 0, g: 0, b: 0, motion: 0, cut: 0, at: 0 },             // main color and change of the mirrored video
+  train: Math.max(0, Math.min(3, Number(localStorage.getItem('thingy.train') ?? 2) || 0)),   // toy train speed: 0 off, 1 slow, 2 medium, 3 fast
+  trainVisible: 0,                                                // the scene sets this while the train is on the screen
   lineVibe: null as any, lineVibeUntil: 0,                        // a vibe from the lyric line that plays now
   pcMedia: false, musicAuto: false, pausedSince: 0,
   bits: (Number(localStorage.getItem('thingy.bits')) || 16) as 8 | 16 | 32 | 64 | 4096,
@@ -153,6 +155,7 @@ export const menu = { sel: 0, acts: [] as (() => void)[] };
 export function knob(dir: number) {
   S.lastInput = performance.now();
   if (S.help) { const n = menu.acts.length || 1; menu.sel = (menu.sel + dir + n) % n; changed(); return; }
+  if (S.tab === 'home' && performance.now() - S.trainVisible < 2000) { setTrain(S.train + dir); return; }   // Home: the knob is the train's speed
   if (S.tab === 'focus') timerAdjust(dir);
   else if (S.tab === 'alerts') { S.sel = Math.max(0, Math.min(visibleAlerts().length - 1, S.sel + dir)); changed(); }
   else if (S.tab === 'music' && S.music) {
@@ -252,6 +255,12 @@ export function cycleBits() {
   localStorage.setItem('thingy.bits', String(S.bits)); changed();
 }
 
+export const TRAIN_NAMES = ['OFF', 'SLOW', 'MEDIUM', 'FAST'];
+export function setTrain(n: number) {
+  S.train = Math.max(0, Math.min(3, n)); localStorage.setItem('thingy.train', String(S.train));
+  S.thought = { kind: 'fun', text: 'Train speed: ' + TRAIN_NAMES[S.train] } as any; S.thoughtUntil = performance.now() + 2500; changed();
+}
+export const cycleTrain = () => setTrain((S.train + 1) % 4);
 export function toggleView() { S.view = S.view === 'depth' ? 'front' : 'depth'; localStorage.setItem('thingy.view', S.view); changed(); }
 
 /* ---------- sing-along ---------- */

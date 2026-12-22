@@ -702,6 +702,139 @@ const root: any = {};
     }
   }
 
+
+  /* ---------- Christmas: a big tree at the back wall, and a toy train that brings presents to little houses ---------- */
+  const TREE = { x: 214, tiers: 9, step: 11 };
+  const treeLights = (() => {                           // fixed places for the lights: [dx, dy], dy from the tree top
+    const out = [];
+    for (let k = 0; k < TREE.tiers; k++) { const n = 2 + k; for (let i = 0; i < n; i++) {
+      const dy = k * TREE.step + 7 + ((i * 7 + k * 3) % 8), hw = (2 + k * 2) + ((8 + k * 3.6) - (2 + k * 2)) * (dy - k * TREE.step) / 15 - 2;
+      out.push([Math.round((((i + 0.5) / n) * 2 - 1) * hw + ((i * 5 + k) % 3) - 1), dy]); } }
+    return out;
+  })();
+  function xmasBack() {                                 // drawn before the desk, so the desk hides the foot of the tree
+    if (holiday() !== 'xmas') return;
+    const tx = TREE.x, N = TREE.tiers, ty = DESK - 6 - ((N - 1) * TREE.step + 16), LC = ['#ff3b3b', '#ffd23f', '#4aa8ff', '#ff7ad1', '#ffffff'];
+    if (!HI) {
+      const G = ['#0f4a24', '#196b33', '#1f7a3d', '#23914a', '#3bb364'], soft = (S.bits || 16) !== 8;
+      R(tx - 3, ty + N * TREE.step, 6, 14, RAMP.wood[1]); R(tx - 3, ty + N * TREE.step, 2, 14, RAMP.wood[3]);
+      for (let k = 0; k < N; k++) { const y0 = ty + k * TREE.step, n = 16, w0 = 2 + k * 2, w1 = Math.round(8 + k * 3.6);
+        for (let r = 0; r < n; r++) { const hw = Math.round(w0 + (w1 - w0) * r / (n - 1)), y = y0 + r;
+          R(tx - hw, y, hw * 2, 1, r > n - 4 ? G[0] : G[2]); R(tx - hw, y, Math.max(1, hw >> 1), 1, r > n - 4 ? G[1] : G[3]); P(tx - hw, y, G[0]); P(tx + hw - 1, y, G[0]);
+          if (r === n - 4 && soft) for (let q = -hw + 2; q < hw - 1; q += 4) P(tx + q, y - 1, G[4]); }
+        for (let q = -w1 + 1; q < w1; q += 3) P(tx + q, y0 + n, G[0]);
+        for (let q = -w1 + 2; q < w1 - 1; q++) if ((q + k) % 2 === 0) P(tx + q, y0 + n - 5 + Math.round((q + w1) / (2 * w1) * 3), '#f2e6b0');
+      }
+      treeLights.forEach(([dx, dy], i) => { const on = ((T >> 2) + i) % 3 !== 0, col = LC[i % 5]; R(tx + dx, ty + dy, 2, 2, on ? col : G[0]); if (on && soft && i % 3 === 0) glow(tx + dx + 1, ty + dy + 1, 4, col + '55'); });
+      R(tx - 1, ty - 8, 2, 8, '#ffd23f'); R(tx - 5, ty - 5, 10, 2, '#ffd23f'); R(tx - 3, ty - 7, 6, 6, '#ffe98a'); P(tx - 4, ty - 1, '#ffd23f'); P(tx + 3, ty - 1, '#ffd23f');
+      if (soft) glow(tx, ty - 4, 11, 'rgba(255,220,90,' + (T % 8 < 4 ? '.45' : '.25') + ')');
+      return;
+    }
+    const flat = HI === 64;
+    rf(tx - 3.5, ty + N * TREE.step, 7, 14, 1, RAMP.wood[2]);
+    for (let k = N - 1; k >= 0; k--) {                  // the lowest tier first, so each tier lies over the one below
+      const y0 = ty + k * TREE.step, hw = 8 + k * 3.6, hh = 17, n = 5 + k;
+      c.beginPath(); c.moveTo(tx, y0 - 2); c.lineTo(tx + hw, y0 + hh);
+      for (let q = 0; q < n; q++) { const xa = tx + hw - (2 * hw) * (q + 0.5) / n, xb = tx + hw - (2 * hw) * (q + 1) / n; c.quadraticCurveTo(xa, y0 + hh + 4, xb, y0 + hh); }
+      c.closePath(); c.fillStyle = flat ? '#1f7a3d' : vg(y0, y0 + hh + 3, ['#3bb364', '#145a2b']); c.fill();
+      c.save(); c.clip(); c.fillStyle = flat ? 'rgba(0,0,0,.28)' : 'rgba(0,0,0,.18)'; c.fillRect(tx - hw - 2, y0 + hh - 4, hw * 2 + 4, 9); c.fillStyle = 'rgba(255,255,255,.10)'; c.fillRect(tx - hw, y0 - 2, hw * 0.8, hh + 6); c.restore();
+      c.lineWidth = OL(); c.strokeStyle = '#0d3a1c'; c.stroke();
+      c.beginPath(); c.moveTo(tx - hw + 2, y0 + hh - 6); c.quadraticCurveTo(tx, y0 + hh + 1, tx + hw - 2, y0 + hh - 3); c.lineWidth = 0.9; c.strokeStyle = 'rgba(245,225,150,.85)'; c.setLineDash([1.2, 1.4]); c.stroke(); c.setLineDash([]);
+    }
+    treeLights.forEach(([dx, dy], i) => { const on = ((T >> 2) + i) % 3 !== 0, col = LC[i % 5]; ell(tx + dx, ty + dy, 1.5, 1.5, on ? col : '#0d3a1c'); if (on) { ell(tx + dx - 0.4, ty + dy - 0.4, 0.5, 0.5, '#ffffff'); if (!flat && i % 3 === 0) glow(tx + dx, ty + dy, 5, col + '66'); } });
+    c.save(); c.translate(tx, ty - 5); c.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 2.8 : 7, a = k / 10 * PI2 - Math.PI / 2; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fillStyle = '#ffd23f'; c.fill(); c.lineWidth = OL(); c.strokeStyle = '#b8860b'; c.stroke(); c.restore();
+    glow(tx, ty - 5, 13, 'rgba(255,220,90,' + (T % 8 < 4 ? '.5' : '.28') + ')');
+  }
+
+  // The track is a flat oval on the floor. The train runs to the right on the near rail and comes back on the far rail,
+  // where the houses are. It stops at each house that has no present yet and leaves one.
+  const TR = { x0: 30, x1: 370, yF: 232, yB: 216, r: 8 };
+  const TRL = TR.x1 - TR.x0, TRC = Math.PI * TR.r, TRT = 2 * TRL + 2 * TRC;
+  const HOUSES = [[160, RAMP.red], [232, RAMP.blue], [290, RAMP.orange], [348, RAMP.purple]];
+  const SPEEDS = [0, 14, 28, 52];                       // game pixels each second: off, slow, medium, fast
+  const TRN = { d: 60, last: 0, stopUntil: 0, drop: null, gifts: [0, 0, 0, 0], fullAt: 0 };
+  function trackPos(d) {
+    d = ((d % TRT) + TRT) % TRT; const cy = (TR.yF + TR.yB) / 2;
+    if (d < TRL) return { x: TR.x0 + d, y: TR.yF, dir: 1, back: 0 };
+    d -= TRL; if (d < TRC) { const a = Math.PI / 2 - d / TRC * Math.PI; return { x: TR.x1 + Math.cos(a) * TR.r, y: cy + Math.sin(a) * TR.r, dir: a > 0 ? 1 : -1, back: a > 0 ? 0 : 1 }; }
+    d -= TRC; if (d < TRL) return { x: TR.x1 - d, y: TR.yB, dir: -1, back: 1 };
+    d -= TRL; const a = -Math.PI / 2 - d / TRC * Math.PI; return { x: TR.x0 + Math.cos(a) * TR.r, y: cy + Math.sin(a) * TR.r, dir: a > -Math.PI ? -1 : 1, back: a > -Math.PI ? 1 : 0 };
+  }
+  function trainStep(now) {
+    const sp = SPEEDS[Math.max(0, Math.min(3, S.train == null ? 2 : S.train))], dt = Math.min(0.3, TRN.last ? (now - TRN.last) / 1000 : 0); TRN.last = now;
+    if (TRN.fullAt && now - TRN.fullAt > 20000) { TRN.gifts = [0, 0, 0, 0]; TRN.fullAt = 0; }      // the presents go inside; the next round starts
+    if (!sp || now < TRN.stopUntil) return;
+    const wag = d => trackPos(d - 31), a = wag(TRN.d), nd = TRN.d + sp * dt, b = wag(nd);
+    TRN.d = nd % TRT;
+    if (a.back && b.back && a.y === TR.yB && b.y === TR.yB) for (let i = 0; i < HOUSES.length; i++) {
+      const hx = HOUSES[i][0] + 2;
+      if (!TRN.gifts[i] && a.x > hx && b.x <= hx) { TRN.d = TRN.d - (hx - b.x); TRN.stopUntil = now + 1700; TRN.drop = { i, t0: now + 350 }; break; }
+    }
+  }
+  function giftBox(x, y, ramp, rb) { sbox(x, y, 5, 4, ramp, { r: 0 }); R(x + 2, y, 1, 4, rb); R(x, y + 1.5, 5, 1, rb); }
+  function houseDraw(hx, ramp, lit) {
+    const y = 212, wall = '#efe6d2', dark = '#b9ad94';
+    if (HI) {
+      rf(hx - 7, y - 9, 14, 9, 0.8, wall); c.lineWidth = OL(); c.strokeStyle = '#5b4a3a'; c.stroke();
+      poly([[hx - 9, y - 9], [hx, y - 17], [hx + 9, y - 9]], ramp[3], ramp[0], OL());
+      poly([[hx - 7.5, y - 10.3], [hx, y - 17], [hx + 7.5, y - 10.3], [hx + 6, y - 11.6], [hx, y - 15.2], [hx - 6, y - 11.6]], '#ffffff');      // snow on the roof
+      rf(hx + 3, y - 17, 2.6, 5, 0.4, '#7a4b3a'); rf(hx + 2.5, y - 17.8, 3.6, 1.4, 0.6, '#ffffff');
+      rf(hx - 5, y - 7, 4, 4, 0.5, lit ? '#ffe27a' : '#3a4a6a'); rf(hx + 1.5, y - 6, 3.2, 6, 0.5, ramp[2]);
+      ell(hx, y + 0.3, 9, 1.2, 'rgba(255,255,255,.75)');
+      return;
+    }
+    R(hx - 7, y - 9, 14, 9, wall); R(hx - 7, y - 9, 1, 9, dark); R(hx + 6, y - 9, 1, 9, dark);
+    for (let k = 0; k < 8; k++) { R(hx - 9 + k, y - 10 - k, 18 - 2 * k, 1, ramp[k < 2 ? 2 : 3]); R(hx - 9 + k, y - 10 - k, 2, 1, '#ffffff'); R(hx + 7 - k, y - 10 - k, 2, 1, '#ffffff'); }
+    R(hx - 1, y - 18, 2, 1, '#ffffff');
+    R(hx + 3, y - 18, 3, 5, '#7a4b3a'); R(hx + 2, y - 19, 5, 1, '#ffffff');
+    R(hx - 5, y - 7, 4, 4, lit ? '#ffe27a' : '#3a4a6a'); R(hx - 3, y - 7, 1, 4, dark); R(hx + 1, y - 6, 3, 6, ramp[2]); P(hx + 3, y - 3, '#ffd23f');
+    R(hx - 9, y, 18, 1, '#ffffff');
+  }
+  function carDraw(q, kind) {
+    const x = q.x, y = q.y, dir = q.dir;
+    const B = (dx, dy, w, h, col, rr = 0) => { const X = x + (dir > 0 ? dx : -dx - w); if (HI && rr) rf(X, y + dy, w, h, rr, col); else R(X, y + dy, w, h, col); };
+    const wheel = dx => { if (HI) { ell(x + dir * dx, y - 1.6, 1.9, 1.9, '#20242c'); ell(x + dir * dx, y - 1.6, 0.8, 0.8, '#c9ccd4'); } else { B(dx - 1.5, -3, 3, 3, '#20242c'); B(dx - 0.5, -2, 1, 1, '#c9ccd4'); } };
+    if (kind === 'engine') {
+      B(-8, -8, 14, 6, RAMP.red[3], 1); B(-8, -8, 14, 1, RAMP.red[4]); B(-8, -3, 16, 1, '#20242c');
+      B(-8, -13, 7, 11, RAMP.green[2], 1); B(-9, -14, 9, 2, RAMP.green[0], 0.6); B(-6, -11, 3, 3, '#ffe27a');
+      B(2, -12, 3, 4, '#20242c'); B(1, -13, 5, 1, '#3a3f4a'); B(-1, -8, 1, 6, '#ffd23f');
+      B(6, -5, 3, 3, '#8b8f9a'); B(6, -7, 1, 2, '#ffe98a');
+      wheel(-5); wheel(0); wheel(4);
+      if ((S.train == null ? 2 : S.train) > 0 && performance.now() > TRN.stopUntil) for (let i = 0; i < 3; i++) {            // smoke
+        const k = (T + i * 2) % 6; if (HI) ell(x + dir * (3.5 - k * 1.6), y - 14.5 - k * 1.3, 1 + k * 0.35, 1 + k * 0.35, 'rgba(240,240,250,' + (0.55 - k * 0.08).toFixed(2) + ')'); else P(x + dir * (3 - k * 2), y - 15 - k, k < 3 ? '#f4f4fa' : '#9a9ab0'); }
+    } else {
+      const col = kind === 'gifts' ? RAMP.green : RAMP.blue;
+      B(-6, -7, 12, 5, col[3], 1); B(-6, -7, 12, 1, col[4]); B(-6, -3, 12, 1, '#20242c'); B(6, -4, 2, 1, '#8b8f9a');
+      if (kind === 'gifts') { B(-5, -11, 4, 4, RAMP.red[3]); B(-3.5, -11, 1, 4, '#ffd23f'); B(0, -10, 4, 3, RAMP.purple[3]); B(1.5, -10, 1, 3, '#ffffff'); }
+      else { B(-4, -9, 8, 2, '#2a2a33'); B(-3, -10, 2, 1, '#3a3a45'); B(1, -10, 2, 1, '#3a3a45'); }    // coal
+      wheel(-4); wheel(4);
+    }
+  }
+  function xmasFloor() {
+    const now = performance.now(); S.trainVisible = now; trainStep(now);
+    // track: sleepers, then the rail
+    for (let d = 0; d < TRT; d += 6) { const q = trackPos(d); if (HI) rf(q.x - 1, q.y - 1.6, 2, 3.4, 0.4, '#8a5a36'); else R(q.x, q.y - 1, 2, 3, '#8a5a36'); }
+    if (HI) { c.lineWidth = 1; c.strokeStyle = '#c3c7d2'; rrect(TR.x0 - TR.r, TR.yB, TRL + 2 * TR.r, TR.yF - TR.yB, TR.r); c.stroke(); }
+    else { R(TR.x0, TR.yF, TRL, 1, '#a9adb8'); R(TR.x0, TR.yB, TRL, 1, '#a9adb8'); for (let d = TRL; d < TRL + TRC; d += 1) { const q = trackPos(d), q2 = trackPos(d + TRL + TRC); P(q.x, q.y, '#a9adb8'); P(q2.x, q2.y, '#a9adb8'); } }
+    // houses, and the presents that are already there
+    const GC = [[RAMP.red, '#ffd23f'], [RAMP.blue, '#ffffff'], [RAMP.green, '#ffd23f'], [RAMP.purple, '#ffffff']];
+    HOUSES.forEach(([hx, ramp], i) => {
+      const happy = TRN.gifts[i] && now - TRN.gifts[i] < 2500;
+      houseDraw(hx, ramp, happy ? T % 2 === 0 : (T >> 3) % 4 !== i);
+      if (TRN.gifts[i]) giftBox(hx + 9, 208, GC[i][0], GC[i][1]);
+      if (happy) { const k = (now - TRN.gifts[i]) / 2500, sx = hx, sy = 189 - k * 8; R(sx - 2, sy, 5, 1, '#ffd23f'); R(sx, sy - 2, 1, 5, '#ffd23f'); P(sx, sy, '#ffffff'); }   // a sparkle over the house
+    });
+    // cars: the far rail first, so the near rail is drawn over it
+    const cars = [['engine', trackPos(TRN.d)], ['coal', trackPos(TRN.d - 16)], ['gifts', trackPos(TRN.d - 31)]];
+    cars.filter(k => k[1].back).forEach(k => carDraw(k[1], k[0])); 
+    if (TRN.drop) {                                     // a present goes from the wagon to the door of the house
+      const D = TRN.drop, k = (now - D.t0) / 700, w = cars[2][1], hx = HOUSES[D.i][0];
+      if (k >= 1) { TRN.gifts[D.i] = now; TRN.drop = null; if (TRN.gifts.every(g => g)) TRN.fullAt = now; }
+      else if (k > 0) giftBox(w.x - 2 + (hx + 9 - (w.x - 2)) * k, (w.y - 11) + (208 - (w.y - 11)) * k - Math.sin(k * Math.PI) * 9, GC[D.i][0], GC[D.i][1]);
+    }
+    cars.filter(k => !k[1].back).forEach(k => carDraw(k[1], k[0]));
+  }
+
   // Context work in front of the bot: DJ decks, a keyboard, a game pad, and headphones while music plays.
   function drawCtx() {
     const pose = M.pose, X = M.bx, Y = M.by, H = RAMP.slate;
@@ -979,27 +1112,9 @@ const root: any = {};
     const cols = HOLS[h], kind = { july4: 'flag', valentine: 'heart', thanks: 'leaf', stpat: 'shamrock' }[h] || 'bulb';
     garland(16, 21, 108, 6, cols, kind);                            // over the window
     garland(10, DESK + 6, 200, 6, cols, kind); garland(200, DESK + 6, 390, 6, cols, kind);   // along the desk front
-    if (h === 'xmas') {                                              // stocking on the shelf, small tree on the floor
+    if (h === 'xmas') {                                              // stocking on the shelf
       sbox(330, 77, 7, 10, RAMP.red, { r: 0 }); R(330, 77, 7, 2, '#ffffff'); sbox(330, 85, 11, 5, RAMP.red, { r: 1 });
-      // a full tree on the floor in front of the desk: five tiers, lights that blink, a star, gifts
-      const tx = 300, ty = 160, G = ['#0f4a24', '#196b33', '#1f7a3d', '#23914a', '#3bb364'], soft = (S.bits || 16) !== 8;
-      R(tx - 26, ty + 70, 52, 3, 'rgba(0,0,0,.35)');
-      R(tx - 3, ty + 60, 6, 8, RAMP.wood[1]); R(tx - 3, ty + 60, 2, 8, RAMP.wood[3]);
-      sbox(tx - 7, ty + 65, 14, 7, RAMP.red, { r: 1 }); R(tx - 7, ty + 65, 14, 2, RAMP.red[4]);
-      for (let k = 0; k < 5; k++) { const y0 = ty + k * 11, n = 16, w0 = 2 + k * 2, w1 = 9 + k * 4;
-        for (let r = 0; r < n; r++) { const hw = Math.round(w0 + (w1 - w0) * r / (n - 1)), y = y0 + r;
-          R(tx - hw, y, hw * 2, 1, r > n - 4 ? G[0] : G[2]); R(tx - hw, y, Math.max(1, hw >> 1), 1, r > n - 4 ? G[1] : G[3]); P(tx - hw, y, G[0]); P(tx + hw - 1, y, G[0]);
-          if (r === n - 4 && soft) for (let q = -hw + 2; q < hw - 1; q += 4) P(tx + q, y - 1, G[4]); }
-        for (let q = -w1 + 1; q < w1; q += 3) P(tx + q, y0 + n, G[0]);                                    // ragged edge of the branches
-        for (let q = -w1 + 2; q < w1 - 1; q++) if ((q + k) % 2 === 0) P(tx + q, y0 + n - 5 + Math.round((q + w1) / (2 * w1) * 3), '#f2e6b0');   // tinsel
-      }
-      const LC = ['#ff3b3b', '#ffd23f', '#4aa8ff', '#ff7ad1', '#ffffff'];
-      [[-2, 9], [3, 14], [-5, 21], [4, 25], [-8, 32], [0, 30], [8, 36], [-11, 43], [-3, 41], [6, 46], [12, 47], [-14, 54], [-6, 52], [3, 55], [10, 57], [16, 58]].forEach(([dx, dy], i) => {
-        const on = ((T >> 2) + i) % 3 !== 0, col = LC[i % 5]; R(tx + dx, ty + dy, 2, 2, on ? col : G[0]); if (on && soft) glow(tx + dx + 1, ty + dy + 1, 4, col + '55'); });
-      R(tx - 1, ty - 7, 2, 7, '#ffd23f'); R(tx - 4, ty - 4, 8, 2, '#ffd23f'); R(tx - 2, ty - 6, 4, 5, '#ffe98a'); P(tx - 3, ty - 1, '#ffd23f'); P(tx + 2, ty - 1, '#ffd23f');
-      if (soft) glow(tx, ty - 3, 9, 'rgba(255,220,90,' + (T % 8 < 4 ? '.45' : '.25') + ')');
-      [[-30, 62, 12, 10, RAMP.blue, '#ffffff'], [-19, 66, 9, 6, RAMP.purple, '#ffd23f'], [14, 60, 13, 12, RAMP.red, '#ffd23f'], [26, 66, 8, 6, RAMP.green, '#ffffff']].forEach(([dx, dy, w, hh, rp, rb]) => {
-        sbox(tx + dx, ty + dy, w, hh, rp, { r: 0 }); R(tx + dx + (w >> 1) - 1, ty + dy, 2, hh, rb); R(tx + dx, ty + dy + (hh >> 1) - 1, w, 1, rb); R(tx + dx + (w >> 1) - 2, ty + dy - 1, 4, 1, rb); });
+      xmasFloor();                                                   // houses, track and toy train (the tree is at the back wall: xmasBack)
     }
     if (h === 'halloween') {                                         // glowing jack-o'-lantern, bats, cobweb
       const px = 245, py = DESK - 11;
@@ -1385,27 +1500,7 @@ const root: any = {};
     if (h === 'xmas') {
       c.beginPath(); c.moveTo(330, 79); c.lineTo(337, 79); c.lineTo(337, 85); c.quadraticCurveTo(342, 85, 341, 89); c.quadraticCurveTo(340, 91.5, 335, 90.5); c.lineTo(331, 89.5); c.quadraticCurveTo(329.5, 88, 330, 85); c.closePath();
       c.fillStyle = vg(79, 91, [RAMP.red[4], RAMP.red[2]]); c.fill(); rf(329.4, 77, 8.2, 3, 1.4, '#ffffff');
-      const tx = 300, ty = 160, flat = HI === 64;
-      ell(tx, ty + 72, 30, 3.5, 'rgba(0,0,0,.38)');
-      rf(tx - 3, ty + 58, 6, 10, 1, vg(ty + 58, ty + 68, [RAMP.wood[3], RAMP.wood[1]]));
-      sbox(tx - 8, ty + 64, 16, 8, RAMP.red, { r: 2 });
-      for (let k = 4; k >= 0; k--) {                                   // five tiers, the lowest first so each one lies over the one below
-        const y0 = ty + k * 11, hw = 9 + k * 4, hh = 17, n = 5 + k;
-        c.beginPath(); c.moveTo(tx, y0 - 2); c.lineTo(tx + hw, y0 + hh);
-        for (let q = 0; q < n; q++) { const xa = tx + hw - (2 * hw) * (q + 0.5) / n, xb = tx + hw - (2 * hw) * (q + 1) / n; c.quadraticCurveTo(xa, y0 + hh + 4, xb, y0 + hh); }
-        c.closePath(); c.fillStyle = flat ? '#1f7a3d' : vg(y0, y0 + hh + 3, ['#3bb364', '#145a2b']); c.fill();
-        c.save(); c.clip(); c.fillStyle = flat ? 'rgba(0,0,0,.28)' : 'rgba(0,0,0,.18)'; c.fillRect(tx - hw - 2, y0 + hh - 4, hw * 2 + 4, 9); c.fillStyle = 'rgba(255,255,255,.10)'; c.fillRect(tx - hw, y0 - 2, hw * 0.8, hh + 6); c.restore();
-        c.lineWidth = OL(); c.strokeStyle = '#0d3a1c'; c.stroke();
-        c.beginPath(); c.moveTo(tx - hw + 2, y0 + hh - 6); c.quadraticCurveTo(tx, y0 + hh + 1, tx + hw - 2, y0 + hh - 3); c.lineWidth = 0.9; c.strokeStyle = 'rgba(245,225,150,.85)'; c.setLineDash([1.2, 1.4]); c.stroke(); c.setLineDash([]);
-      }
-      const LC = ['#ff3b3b', '#ffd23f', '#4aa8ff', '#ff7ad1', '#ffffff'];
-      [[-2, 9], [3, 14], [-5, 21], [4, 25], [-8, 32], [0, 30], [8, 36], [-11, 43], [-3, 41], [6, 46], [12, 47], [-14, 54], [-6, 52], [3, 55], [10, 57], [16, 58]].forEach(([dx, dy], i) => {
-        const on = ((T >> 2) + i) % 3 !== 0, col = LC[i % 5]; ell(tx + dx, ty + dy, 1.5, 1.5, on ? col : '#0d3a1c'); if (on) { ell(tx + dx - 0.4, ty + dy - 0.4, 0.5, 0.5, '#ffffff'); if (!flat) glow(tx + dx, ty + dy, 5, col + '66'); } });
-      c.save(); c.translate(tx, ty - 4); c.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 2.2 : 5.5, a = k / 10 * PI2 - Math.PI / 2; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fillStyle = '#ffd23f'; c.fill(); c.lineWidth = 0.5; c.strokeStyle = '#a8780a'; c.stroke(); c.restore();
-      glow(tx, ty - 4, 11, 'rgba(255,220,90,' + (T % 8 < 4 ? '.5' : '.28') + ')');
-      [[-30, 62, 12, 10, RAMP.blue, '#ffffff'], [-19, 66, 9, 6, RAMP.purple, '#ffd23f'], [14, 60, 13, 12, RAMP.red, '#ffd23f'], [26, 66, 8, 6, RAMP.green, '#ffffff']].forEach(([dx, dy, w, hh, rp, rb]) => {
-        sbox(tx + dx, ty + dy, w, hh, rp, { r: 1.5 }); rf(tx + dx + w / 2 - 0.9, ty + dy, 1.8, hh, 0.3, rb); rf(tx + dx, ty + dy + hh / 2 - 0.7, w, 1.4, 0.3, rb);
-        ell(tx + dx + w / 2 - 1.6, ty + dy - 0.8, 1.7, 1.1, rb); ell(tx + dx + w / 2 + 1.6, ty + dy - 0.8, 1.7, 1.1, rb); });
+      xmasFloor();
     }
     if (h === 'halloween') {
       pumpkinHi(245, DESK - 6, 8, 6, true);
@@ -1790,6 +1885,7 @@ const root: any = {};
     const depth = depthOn(); if (depth) drawDepthRoom();
     drawGlass();
     drawArt();
+    xmasBack();
     const mood = moodNow(), onPanel = S.tab !== 'home';
     const app = APPS[S.app] || APPS.other || { color: '#8b8b9a', prop: 'mug' };
     brain(performance.now(), mood, onPanel);
