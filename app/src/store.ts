@@ -25,6 +25,7 @@ export const S = {
   vid: { r: 0, g: 0, b: 0, motion: 0, cut: 0, at: 0 },             // main color and change of the mirrored video
   train: Math.max(0, Math.min(3, Number(localStorage.getItem('thingy.train') ?? 2) || 0)),   // toy train speed: 0 off, 1 slow, 2 medium, 3 fast
   trainVisible: 0,                                                // the scene sets this while the train is on the screen
+  mailAt: 0,                                                      // time of the newest email alert (the scene starts the read-email animation)
   lineVibe: null as any, lineVibeUntil: 0,                        // a vibe from the lyric line that plays now
   pcMedia: false, musicAuto: false, pausedSince: 0,
   bits: (Number(localStorage.getItem('thingy.bits')) || 16) as 8 | 16 | 32 | 64 | 4096,
@@ -89,9 +90,15 @@ export function pushAlert(a: Omit<Alert, 'held' | 'read'> & { read?: boolean }, 
   const held = S.timer.running && S.timer.mode === 'focus';      // do not disturb during focus
   const alert: Alert = { ...a, held, read: !!a.read };
   S.alerts.unshift(alert); S.alerts = S.alerts.slice(0, 50);
-  if (!held && !quiet) { S.toast = alert; S.toastUntil = performance.now() + 4000; S.surpriseUntil = performance.now() + 1500; }
+  if (!held && !quiet) {
+    S.toast = alert; S.toastUntil = performance.now() + 4000;
+    if (isMail(alert)) S.mailAt = performance.now();                  // an email: Thingy catches an envelope and reads the letter
+    else S.surpriseUntil = performance.now() + 1500;
+  }
   changed();
 }
+// Email alerts: Gmail, and mail apps that the PC part passes through with their own name (Outlook, Mail, Thunderbird).
+export const isMail = (a: { src: string; title?: string }) => /gmail|mail|outlook|thunderbird/i.test(a.src || '');
 export const sourceInfo = (src: string) => ALERT_SRC[src] || ALERT_SRC.web;
 
 export function timerAdjust(min: number) {

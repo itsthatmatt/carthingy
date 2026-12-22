@@ -465,6 +465,7 @@ export default function App() {
     if (location.hash.includes('-depth')) S.view = 'depth';
     if (location.hash.includes('-front')) S.view = 'front';
     const avh = location.hash.match(/-av-(\w+)/); if (avh) S.avatar = avh[1];
+    if (location.hash.includes('-mail')) setTimeout(() => pushAlert({ id: 'test-mail', src: 'gmail', title: 'Alex Kim', body: 'Re: Friday plans: sounds good to me', time: 'now' } as any), Number((location.hash.match(/-mailat(\d+)/) || [0, 2500])[1]));
     const acth = location.hash.match(/-act-(\w+)/); if (acth) (S as any).actTest = acth[1];
     const holh = location.hash.match(/-hol-(\w+)/); if (holh) (S as any).holidayTest = holh[1];
     if (location.hash.includes('-menu')) setTimeout(() => { S.help = true; changed(); }, 1900);

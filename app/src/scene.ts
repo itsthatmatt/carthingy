@@ -322,6 +322,7 @@ const root: any = {};
   function moodNow() {
     const now = performance.now(), TM = S.timer;
     if (now < S.celebrateUntil) return 'happy';
+    if (M.act && M.act.kind === 'mail') return M.pose === 'catch' ? 'surprised' : 'normal';
     if (now < S.surpriseUntil) return 'surprised';
     if (TM.running) return TM.mode === 'focus' ? 'focus' : 'calm';
     if (S.tab === 'focus') return 'ready';
@@ -444,6 +445,9 @@ const root: any = {};
       water: [{ go: 106 }, { pose: 'water', ms: 3500 }, { pose: 'none', ms: 600, on: n => { M.plantHappy = n; } }],
       lamp: [{ go: 178 }, { pose: 'press', ms: 700, on: n => { M.lampOn = !M.lampOn; M.click = n; } }, { pose: 'none', ms: 500 }],
       charge: [{ go: lo }, { pose: 'charge', ms: 8000 }],
+      // a new email: an envelope flies in, Thingy catches it, opens it, reads the letter, and is happy
+      mail: [{ pose: 'catch', ms: 1100, on: n => { M.mailFly = n; } }, { pose: 'mailhold', ms: 1100 }, { pose: 'mail', ms: 5200 },
+        { pose: 'none', ms: 1200, on: n => { S.celebrateUntil = n + 1200; } }],
     }[kind];
     M.act = { kind, steps, i: -1, st: now }; nextStep(now);
   }
@@ -480,7 +484,11 @@ const root: any = {};
     if (M.lastApp !== null && S.app !== M.lastApp && mood !== 'sleep') { M.react = now; M.target = hi; M.next = now + 4000; }
     M.lastApp = S.app;
     const reacting = now - M.react < 1600;
-    if (M.act && (reacting || calm || ((M.act.kind === 'water' || M.act.kind === 'lamp') && onPanel))) { M.act = null; M.pose = null; }
+    const focusOn = S.timer && S.timer.running && S.timer.mode === 'focus';
+    if (S.mailAt && S.mailAt !== M.mailSeen) { M.mailSeen = S.mailAt; if (!focusOn && now - S.mailAt < 5000) { M.act = null; M.react = 0; startAct('mail', now, onPanel); } }
+    const mailing = M.act && M.act.kind === 'mail';
+    if (M.act && !mailing && (reacting || calm || ((M.act.kind === 'water' || M.act.kind === 'lamp') && onPanel))) { M.act = null; M.pose = null; }
+    if (mailing && focusOn) { M.act = null; M.pose = null; }
     if (S.actTest && !M.act && !M.testDone && !reacting) { M.testDone = true; startAct(S.actTest, now, onPanel); }
     // context work: DJ while music plays, type on a keyboard in work apps, play a game pad in games
     const ctx = ctxPose(mood);
@@ -577,7 +585,9 @@ const root: any = {};
       armL(X - 6, ay, 16); hand(X - 4, ay + 18);
       const dy = pose === 'press' ? 16 : 6, reach = pose === 'press' ? 30 : 26;
       armH(X + BW - 2, ay + dy, reach); hand(X + BW + reach, ay + dy + 2);
-    } else if (pose === 'book' || pose === 'charge' || pose === 'dj' || pose === 'code' || pose === 'game') {
+    } else if (pose === 'catch') {                                  // both arms up to catch the envelope
+      armL(X - 8, Y + 18, ay - Y - 12); hand(X - 6, Y + 14); armL(X + BW + 3, Y + 18, ay - Y - 12); hand(X + BW + 5, Y + 14);
+    } else if (pose === 'book' || pose === 'mail' || pose === 'mailhold' || pose === 'charge' || pose === 'dj' || pose === 'code' || pose === 'game') {
       armL(X - 6, ay, 16); armL(X + BW + 2, ay, 16);
       if (pose === 'charge') { hand(X - 4, ay + 18); hand(X + BW + 4, ay + 18); }
     } else if (M.waving && !M.reacting && mood !== 'happy' && mood !== 'surprised') {
@@ -623,7 +633,7 @@ const root: any = {};
     if (HI) { c.fillStyle = 'rgba(15,56,15,.10)'; for (let yy = 0.5; yy < lh; yy += HI === 64 ? 2 : 1.2) c.fillRect(lx, ly + yy, lw, 0.25); }   // fine LCD lines
     else for (let yy = 1; yy < lh; yy += 2) for (let xx = 1 + (yy >> 1) % 2; xx < lw; xx += 2) if (BAYER[yy & 3][xx & 3] > 13) P(lx + xx, ly + yy, LCD[2]);  // LCD texture
     if (pose === 'charge') battery(lx, ly, lw, lh);
-    else face(lx + (M.gazeNow || 0), ly, pose === 'book' ? 'calm' : mood);
+    else face(lx + (pose === 'mail' ? Math.round(Math.sin(T / 2.2) * 2) : (M.gazeNow || 0)), ly, pose === 'book' || pose === 'mail' ? 'calm' : mood);   // the eyes go along the lines of the letter
     if (HI) {                                            // glass reflection over the screen
       c.save(); c.beginPath(); c.rect(lx, ly, lw, lh); c.clip();
       const gg = c.createLinearGradient(lx, ly, lx + lw, ly + lh); gg.addColorStop(0, 'rgba(255,255,255,.22)'); gg.addColorStop(0.35, 'rgba(255,255,255,.05)'); gg.addColorStop(0.36, 'rgba(255,255,255,0)'); gg.addColorStop(1, 'rgba(255,255,255,0)');
@@ -835,6 +845,43 @@ const root: any = {};
     cars.filter(k => !k[1].back).forEach(k => carDraw(k[1], k[0]));
   }
 
+
+  /* ---------- a new email: envelope in the air, envelope in the hands, letter in the hands ---------- */
+  function envelope(x, y, open) {                       // 20 x 13, x and y = top left
+    const paper = '#f4efe2', edge = '#b9ad94', red = '#ea4335';
+    if (HI) {
+      rf(x, y, 20, 13, 1.2, paper); c.lineWidth = OL(); c.strokeStyle = '#6b5f4a'; c.stroke();
+      c.beginPath(); c.moveTo(x + 0.5, y + 12.5); c.lineTo(x + 10, y + 6); c.lineTo(x + 19.5, y + 12.5); c.lineWidth = 0.5; c.strokeStyle = edge; c.stroke();
+      if (open) poly([[x + 0.5, y + 0.5], [x + 10, y - 7], [x + 19.5, y + 0.5]], '#e6dfcc', '#6b5f4a', OL());
+      else { c.beginPath(); c.moveTo(x + 0.5, y + 0.8); c.lineTo(x + 10, y + 7.5); c.lineTo(x + 19.5, y + 0.8); c.lineWidth = 0.6; c.strokeStyle = '#8a7d66'; c.stroke(); ell(x + 10, y + 7.2, 1.7, 1.7, red); }
+      return;
+    }
+    R(x - 1, y - 1, 22, 15, '#4a4234'); R(x, y, 20, 13, paper);
+    for (let k = 0; k < 10; k++) { P(x + k, y + 12 - Math.round(k * 0.6), edge); P(x + 19 - k, y + 12 - Math.round(k * 0.6), edge); }
+    if (open) { for (let k = 0; k < 7; k++) { R(x + 1 + k * 1.4, y - 1 - k, 18 - k * 2.8, 1, '#e6dfcc'); P(x + 1 + k * 1.4, y - 1 - k, '#4a4234'); P(x + 18 - k * 1.4, y - 1 - k, '#4a4234'); } }
+    else { for (let k = 0; k < 10; k++) { P(x + k, y + Math.round(k * 0.7), '#8a7d66'); P(x + 19 - k, y + Math.round(k * 0.7), '#8a7d66'); } R(x + 9, y + 6, 3, 3, red); }
+  }
+  function mailHeld(pose, X, Y) {
+    const ex = X + BW / 2 - 10, ey = Y + 52, st = M.act ? performance.now() - M.act.st : 0;
+    if (pose === 'mailhold') { envelope(ex, ey, st > 500); return; }
+    // the letter comes up out of the envelope, then Thingy reads it: a marker goes down the lines
+    const up = Math.min(1, st / 500), lx = X + BW / 2 - 13, ly = Y + 50 - Math.round(up * 6), lh = 19;
+    envelope(ex, ey + 6, true);
+    if (HI) { rf(lx, ly, 26, lh, 1, '#fffdf6'); c.lineWidth = OL(); c.strokeStyle = '#6b5f4a'; c.stroke(); }
+    else { R(lx - 1, ly - 1, 28, lh + 2, '#4a4234'); R(lx, ly, 26, lh, '#fffdf6'); }
+    R(lx + 3, ly + 3, 9, 2, '#ea4335');                                   // the sender line, in the red of the mail icon
+    const row = Math.floor(st / 900) % 4;
+    for (let k = 0; k < 4; k++) R(lx + 3, ly + 7 + k * 3, k === 3 ? 12 : 20, 1, k === row ? '#3a3a45' : '#b5b0a2');
+  }
+  function drawMailFly(now) {                           // the envelope comes in from the top right, in an arc, to the hands
+    if (!M.mailFly || M.pose !== 'catch') return;
+    const k = Math.min(1, (now - M.mailFly) / 1000), X = M.bx, Y = M.by;
+    const x0 = Math.min(LW - 30, X + 170), y0 = 26, x1 = X + BW / 2 - 10, y1 = Y + 30;
+    const x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * 26 + Math.sin(k * 14) * 2;
+    for (let i = 1; i < 4; i++) { const kk = Math.max(0, k - i * 0.05); R(x0 + (x1 - x0) * kk + 22 + i * 3, y0 + (y1 - y0) * kk - Math.sin(kk * Math.PI) * 26 + 6, 4 - i, 1, 'rgba(255,255,255,' + (0.5 - i * 0.12).toFixed(2) + ')'); }   // speed lines
+    envelope(x, y, false);
+  }
+
   // Context work in front of the bot: DJ decks, a keyboard, a game pad, and headphones while music plays.
   function drawCtx() {
     const pose = M.pose, X = M.bx, Y = M.by, H = RAMP.slate;
@@ -880,6 +927,7 @@ const root: any = {};
     if (HI) return drawHeldHi();
     const pose = M.pose, X = M.bx, Y = M.by; if (!pose) return;
     const hand = (x, y) => sball(x, y, 4, 4, RAMP.slate);
+    if (pose === 'mailhold' || pose === 'mail') { const cy = charNow() ? 13 : 0; mailHeld(pose, X, Y + cy); hand(X + 6, Y + 57 + cy); hand(X + BW - 6, Y + 57 + cy); }   // lower for the characters, so the letter does not cover the face
     if (pose === 'book') {                                        // open book, a page turns now and then
       const bxx = X + 8, byy = Y + 50;
       R(bxx - 1, byy - 1, 46, 16, RAMP.red[0]); R(bxx, byy, 44, 14, RAMP.red[2]);
@@ -1442,6 +1490,7 @@ const root: any = {};
   function drawHeldHi() {
     const pose = M.pose, X = M.bx, Y = M.by; if (!pose) return;
     const hand = (x, y) => sball(x, y, 4, 4, RAMP.slate);
+    if (pose === 'mailhold' || pose === 'mail') { const cy = charNow() ? 13 : 0; mailHeld(pose, X, Y + cy); hand(X + 6, Y + 57 + cy); hand(X + BW - 6, Y + 57 + cy); }   // lower for the characters, so the letter does not cover the face
     if (pose === 'book') {
       const bx = X + 8, by = Y + 50;
       rf(bx - 1, by, 46, 15, 2, RAMP.red[2]);
@@ -1908,7 +1957,7 @@ const root: any = {};
     if (prop === 'record' && M.pose === 'dj') propSpeaker(onPanel ? 150 : 196);
     else ((HI ? PROPS_HI : PROPS)[prop] || (HI ? propMugHi : propMug))(onPanel ? 150 : 196, app.color);
     const nowE = performance.now();
-    effects(nowE); decorations(); skinOn(); drawCtx(); drawHeld(); skinOff(); drawBall(nowE);
+    effects(nowE); decorations(); skinOn(); drawCtx(); drawHeld(); skinOff(); drawBall(nowE); drawMailFly(nowE);
     if (vb) drawVibe(vb.kind, bx, by);
     if (vidOn) {                                           // the room takes a little of the video's main color
       const v = S.vid, q = k => Math.round(k / 16) * 16;
