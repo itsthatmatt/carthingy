@@ -27,6 +27,11 @@ export const S = {
   train: Math.max(0, Math.min(3, Number(localStorage.getItem('thingy.train') ?? 2) || 0)),   // toy train speed: 0 off, 1 slow, 2 medium, 3 fast
   trainVisible: 0,                                                // the scene sets this while the train is on the screen
   ach: null as null | { id: string; title: string; line: string; reward: string }, achUntil: 0, achList: false,   // the achievement banner on the screen now, and the list screen
+  room: (localStorage.getItem('thingy.room') || 'cozy') as string,       // room theme: cozy, dungeon, ship, cabin
+  holiday: (localStorage.getItem('thingy.holiday') || 'auto') as string,   // auto (by date), off, or one holiday all the time
+  pick: (!localStorage.getItem('thingy.avatar') && !/^#app-/.test(location.hash) || location.hash.includes('-setup') ? 'avatar' : '') as '' | 'avatar' | 'name',                              // a pick screen that is open now
+  botName: (localStorage.getItem('thingy.botName') || 'THINGY') as string,   // the name the owner gave the avatar
+  costume: '', costumeMode: (localStorage.getItem('thingy.costume') || 'random') as string, costumeUntil: 0, nextCostume: performance.now() + (3 + Math.random() * 4) * 60000,
   mailAt: 0,                                                      // time of the newest email alert (the scene starts the read-email animation)
   lineVibe: null as any, lineVibeUntil: 0,                        // a vibe from the lyric line that plays now
   pcMedia: false, musicAuto: false, pausedSince: 0,
@@ -165,7 +170,8 @@ export function musicTick(now: number) {
 export const menu = { sel: 0, acts: [] as (() => void)[] };
 export function knob(dir: number) {
   S.lastInput = performance.now();
-  if (S.help) { const n = menu.acts.length || 1; menu.sel = (menu.sel + dir + n) % n; changed(); return; }
+  if (S.help || S.pick === 'avatar') { const n = menu.acts.length || 1; menu.sel = (menu.sel + dir + n) % n; changed(); return; }
+  if (S.pick) return;
   if (S.tab === 'home' && performance.now() - S.trainVisible < 2000) { setTrain(S.train + dir); return; }   // Home: the knob is the train's speed
   if (S.tab === 'focus') timerAdjust(dir);
   else if (S.tab === 'alerts') { S.sel = Math.max(0, Math.min(visibleAlerts().length - 1, S.sel + dir)); changed(); }
@@ -176,7 +182,8 @@ export function knob(dir: number) {
 }
 export function press() {
   S.lastInput = performance.now();
-  if (S.help) { const f = menu.acts[menu.sel]; if (f) f(); return; }
+  if (S.help || S.pick === 'avatar') { const f = menu.acts[menu.sel]; if (f) f(); return; }
+  if (S.pick === 'name') { finishName(); return; }
   if (S.thought?.link) { thoughtAction(); return; }
   if (S.tab === 'home') { S.help = true; menu.sel = 0; changed(); }      // knob press on Home opens Settings
   else if (S.tab === 'focus') timerToggle();
@@ -243,7 +250,46 @@ export const AVATARS: [string, string, string][] = [
 ];
 export function setAvatar(k: string, save = true) { if (!AVATARS.some(a => a[0] === k)) return; S.avatar = k; if (save) localStorage.setItem('thingy.avatar', k); changed(); }
 export function stepAvatar(dir: number, save = true) { if (save && !S.setup) unlock('avatar'); const i = Math.max(0, AVATARS.findIndex(a => a[0] === S.avatar)); setAvatar(AVATARS[(i + dir + AVATARS.length) % AVATARS.length][0], save); }
-export function finishSetup() { localStorage.setItem('thingy.avatar', S.avatar); S.setup = false; changed(); }
+// The pick screens. First start: avatar, then its name. Later: from Settings, one screen at a time.
+export function pickAvatar(k: string) {
+  if (!S.setup && k !== S.avatar) unlock('avatar');
+  setAvatar(k); S.pick = S.setup ? 'name' : ''; changed();
+}
+export const NAME_IDEAS = ['THINGY', 'BEEP', 'PIXEL', 'GIZMO', 'BOLT', 'NOODLE', 'BUTTONS', 'WAFFLE', 'SPROCKET', 'TOAST', 'PICKLE', 'ZAP', 'DOT', 'MOCHI', 'CLANK', 'BISCUIT'];
+export function nameKey(k: string) {
+  if (k === 'DEL') S.botName = S.botName.slice(0, -1);
+  else if (k === 'IDEA') S.botName = NAME_IDEAS[(NAME_IDEAS.indexOf(S.botName) + 1 + NAME_IDEAS.length) % NAME_IDEAS.length];
+  else if (S.botName.length < 10) S.botName += k;
+  changed();
+}
+export function finishName() {
+  S.botName = S.botName.trim() || 'THINGY'; localStorage.setItem('thingy.botName', S.botName);
+  S.pick = ''; S.setup = false; changed();
+}
+export function openPick(p: 'avatar' | 'name') { S.pick = p; S.help = false; menu.sel = Math.max(0, AVATARS.findIndex(a => a[0] === S.avatar)); changed(); }
+/* ---------- costumes: now and then the avatar dresses up ---------- */
+export const COSTUMES: Record<string, [string, string]> = {
+  wizard: ['WIZARD', 'Ten points to this desk.'], suit: ['BLACK SUIT', 'Nobody touches the dog. Or the stapler.'], shades: ['SHADES', 'I know debugging.'],
+  pirate: ['PIRATE', 'Arr. Where is the USB treasure?'], cowboy: ['COWBOY', 'This desk is not big enough for two mugs.'], detective: ['DETECTIVE', 'I have a theory. You have too many tabs open.'],
+};
+export const COSTUME_MODES = ['random', 'off', ...Object.keys(COSTUMES)];
+export const costumeLabel = (m: string) => m === 'random' ? 'SURPRISE ME' : m === 'off' ? 'OFF' : COSTUMES[m][0];
+export function cycleCostume() {
+  S.costumeMode = COSTUME_MODES[(COSTUME_MODES.indexOf(S.costumeMode) + 1) % COSTUME_MODES.length]; localStorage.setItem('thingy.costume', S.costumeMode);
+  S.costume = COSTUMES[S.costumeMode] ? S.costumeMode : ''; S.costumeUntil = 0; changed();
+}
+export function costumeTick(now: number) {
+  const m = S.costumeMode;
+  if (COSTUMES[m]) { S.costume = m; return; }
+  if (m === 'off') { S.costume = ''; return; }
+  if (S.costume && now > S.costumeUntil) { S.costume = ''; changed(); }
+  if (now < S.nextCostume || S.setup || S.pick || (S.timer.running && S.timer.mode === 'focus')) return;
+  S.nextCostume = now + (10 + Math.random() * 15) * 60000;         // the next one in 10 to 25 minutes
+  const keys = Object.keys(COSTUMES), k = keys[Math.floor(Math.random() * keys.length)];
+  S.costume = k; S.costumeUntil = now + 120000; unlock('costume');
+  S.thought = { kind: 'fun', text: COSTUMES[k][1] } as any; S.thoughtUntil = now + 9000; changed();
+}
+
 
 /* ---------- achievements (game announcer style) ---------- */
 const achGot: Record<string, number> = JSON.parse(localStorage.getItem('thingy.ach') || '{}');       // id -> time it was unlocked
@@ -257,7 +303,7 @@ export function unlock(id: string) {
   if (/^#app-/.test(location.hash) && !location.hash.includes('-ach')) return;      // test pictures stay clean
   achQueue.push(id);
 }
-export const achText = (id: string) => { const a = ACH[id], n = (S.owner || 'human').toUpperCase(); return { id, title: a[0], line: a[1].replace('{N}', n), reward: a[2] }; };
+export const achText = (id: string) => { const a = ACH[id], n = (S.owner || 'human').toUpperCase(); return { id, title: a[0], line: a[1].replace('{N}', n).replace('{B}', S.botName), reward: a[2] }; };
 // One banner at a time, 8 s each. The first one waits for the pick screen to close, and "hello" always goes first.
 export function achTick(now: number) {
   if (S.ach && now > S.achUntil) { S.ach = null; S.achUntil = now + 1500; changed(); }
@@ -278,7 +324,7 @@ export function factoryReset() {
 }
 
 export function onPrefs(p: any) {
-  if (p?.avatar && p.avatar !== 'device') { setAvatar(String(p.avatar)); S.setup = false; }     // a pick in the DeskThing app wins
+  if (p?.avatar && p.avatar !== 'device') { setAvatar(String(p.avatar)); if (S.setup) { S.setup = false; S.pick = ''; } }     // a pick in the DeskThing app wins
   S.owner = String(p?.name || ''); S.verses = p?.verses !== false;
   if (S.owner && !S.greeted) { S.greeted = true; if (achHas('hello') && !S.ach) { S.thought = { kind: 'fun', text: `Hi, ${S.owner}! I am Thingy.` } as any; S.thoughtUntil = performance.now() + 9000; } changed(); }
 }
@@ -305,6 +351,11 @@ export function setTrain(n: number) {
   S.thought = { kind: 'fun', text: 'Train speed: ' + TRAIN_NAMES[S.train] } as any; S.thoughtUntil = performance.now() + 2500; changed();
 }
 export const cycleTrain = () => setTrain((S.train + 1) % 4);
+export const ROOMS = ['cozy', 'dungeon', 'ship', 'cabin'];
+export function cycleRoom() { S.room = ROOMS[(ROOMS.indexOf(S.room) + 1) % ROOMS.length]; localStorage.setItem('thingy.room', S.room); unlock('room'); changed(); }
+export const HOLIDAYS = ['auto', 'off', 'xmas', 'newyear', 'lunar', 'valentine', 'mardigras', 'stpat', 'easter', 'earth', 'cinco', 'pride', 'july4', 'halloween', 'diwali', 'thanks', 'hanukkah'];
+export const HOLIDAY_NAMES: Record<string, string> = { auto: 'BY DATE', off: 'OFF', xmas: 'CHRISTMAS', newyear: 'NEW YEAR', lunar: 'LUNAR NEW YEAR', valentine: 'VALENTINE', mardigras: 'MARDI GRAS', stpat: 'ST PATRICK', easter: 'EASTER', earth: 'EARTH DAY', cinco: 'CINCO DE MAYO', pride: 'PRIDE', july4: 'JULY 4', halloween: 'HALLOWEEN', diwali: 'DIWALI', thanks: 'THANKSGIVING', hanukkah: 'HANUKKAH' };
+export function cycleHoliday() { S.holiday = HOLIDAYS[(HOLIDAYS.indexOf(S.holiday) + 1) % HOLIDAYS.length]; localStorage.setItem('thingy.holiday', S.holiday); changed(); }
 export function toggleView() { S.view = S.view === 'depth' ? 'front' : 'depth'; localStorage.setItem('thingy.view', S.view); changed(); }
 
 /* ---------- sing-along ---------- */

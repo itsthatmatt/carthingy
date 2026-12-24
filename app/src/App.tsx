@@ -3,10 +3,10 @@ import { useEffect, useRef, useState } from 'react';
 import { DeskThing } from '@deskthing/client';
 import { DEVICE_CLIENT } from '@deskthing/types';
 import { APPS, CONTEXT } from './data';
-import { drawScene, wxNow, botPos, artBox } from './scene';
+import { drawScene, wxNow, botPos, artBox, avatarThumb } from './scene';
 import { PixelUI } from './pixel';
 import { ACH_ORDER } from './achieve';
-import { S, useStore, changed, setTab, pushAlert, sourceInfo, achTick, achTotal, achHas, achText, factoryReset, timerAdjust, timerMode, timerToggle, timerTick, music, key, knob, press, setForeground, contextTick, usageTick, visibleAlerts, hm, thoughtTick, thoughtAction, showThought, onMedia, musicTick, cycleBits, toggleView, cycleTrain, TRAIN_NAMES, AVATARS, stepAvatar, menu, finishSetup, onLyrics, lyricNow, livePos, toggleSing, nudgeLyrics, bitsLabel, type Tab, onArt, nextArt, onPrefs } from './store';
+import { S, useStore, changed, setTab, pushAlert, sourceInfo, pickAvatar, nameKey, finishName, openPick, costumeLabel, cycleCostume, costumeTick, cycleRoom, cycleHoliday, HOLIDAY_NAMES, achTick, achTotal, achHas, achText, factoryReset, timerAdjust, timerMode, timerToggle, timerTick, music, key, knob, press, setForeground, contextTick, usageTick, visibleAlerts, hm, thoughtTick, thoughtAction, showThought, onMedia, musicTick, cycleBits, toggleView, cycleTrain, TRAIN_NAMES, AVATARS, stepAvatar, menu, finishSetup, onLyrics, lyricNow, livePos, toggleSing, nudgeLyrics, bitsLabel, type Tab, onArt, nextArt, onPrefs } from './store';
 import { pcDate, setPcClock } from './clock';
 
 const fmt = (sec: number) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
@@ -156,7 +156,7 @@ function Scene() {
     const logic = setInterval(() => {
       { const ln = lyricNow(), lv = ln ? vibeOf(ln) : null; if (lv) { (S as any).lineVibe = lv; (S as any).lineVibeUntil = performance.now() + 7000; } }
       const now = performance.now();
-      timerTick(now); contextTick(now); achTick(now); thoughtTick(now); musicTick(now);
+      timerTick(now); contextTick(now); achTick(now); costumeTick(now); thoughtTick(now); musicTick(now);
       if (now - lastSec >= 1000) {
         lastSec = now;
         usageTick(now);
@@ -208,21 +208,50 @@ function Status() {
 
 /* Home card for the app in front: AI apps show their latest updates, work apps show time + a focus button */
 /* First run: pick your Thingy. The bot in the room changes as you step through the choices. */
-function SetupPick() {
+function AvThumb({ k }: { k: string }) {
+  const ref = useRef<HTMLCanvasElement>(null), bits = useStore().bits;
+  useEffect(() => {
+    let t: any, n = 0;
+    const go = () => { const src = avatarThumb(k), cv = ref.current; if (!cv) return; if (!src) { if (n++ < 20) t = setTimeout(go, 200); return; }
+      cv.width = src.width; cv.height = src.height; cv.getContext('2d')!.drawImage(src, 0, 0); };
+    go(); return () => clearTimeout(t);
+  }, [k, bits]);
+  return <canvas ref={ref} className="avthumb" />;
+}
+/* All avatars together, with pictures. Tap one, or turn the knob and press. More than 12: pages. */
+function AvatarPick() {
   const s = useStore();
-  if (!s.setup) return null;
-  const a = AVATARS.find(x => x[0] === s.avatar) || AVATARS[0], i = AVATARS.indexOf(a);
+  if (s.pick !== 'avatar') return null;
+  const per = 12, page = Math.floor(menu.sel / per), pages = Math.ceil(AVATARS.length / per);
+  menu.acts = AVATARS.map(a => () => pickAvatar(a[0])); if (menu.sel >= AVATARS.length) menu.sel = 0;
   return (
-    <div className="panel setup16" onMouseDown={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}>
-      <div className="label"><span>PICK YOUR THINGY</span><span>{i + 1} / {AVATARS.length}</span></div>
-      <div className="flex items-center justify-between mt-[26px]">
-        <span className="chip mbtn" onClick={() => stepAvatar(-1, false)}>&lt;</span>
-        <span className="text-[26px] text-ink">{a[1]}</span>
-        <span className="chip mbtn" onClick={() => stepAvatar(1, false)}>&gt;</span>
+    <div className="help pick16" onClick={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}>
+      <div className="label"><span>{s.setup ? 'PICK YOUR ASSISTANT' : 'AVATAR'}</span>
+        <span>{pages > 1 && <b className="pgbtn" onClick={() => { menu.sel = ((page + 1) % pages) * per; changed(); }}>PAGE {page + 1} / {pages} &gt;</b>} TAP ONE · OR TURN THE KNOB AND PRESS</span></div>
+      <div className="avgrid">
+        {AVATARS.slice(page * per, page * per + per).map((a, i) => { const n = page * per + i; return (
+          <div key={a[0]} className={`avtile ${menu.sel === n ? 'sel' : ''} ${s.avatar === a[0] && !s.setup ? 'cur' : ''}`} onClick={() => { menu.sel = n; pickAvatar(a[0]); }}>
+            <AvThumb k={a[0]} /><span>{a[1]}</span>
+          </div>); })}
       </div>
-      <div className="text-dim text-[13px] text-center mt-[14px] h-[40px]">{a[2].toUpperCase()}</div>
-      <div className="go mt-[18px] text-center" style={{ justifyContent: 'center' }} onClick={finishSetup}>THIS ONE</div>
-      <div className="text-dim text-[11px] text-center mt-[14px]">YOU CAN CHANGE IT LATER IN SETTINGS</div>
+    </div>
+  );
+}
+/* Name the avatar: a touch keyboard. IDEA gives a name from a list. */
+const KEYS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+function NamePick() {
+  const s = useStore();
+  if (s.pick !== 'name') return null;
+  return (
+    <div className="help pick16" onClick={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}>
+      <div className="label"><span>NAME YOUR ASSISTANT</span><span>IT WILL ANSWER TO ANYTHING</span></div>
+      <div className="namerow"><AvThumb k={s.avatar} /><div className="namebox">{s.botName}<i>_</i></div></div>
+      <div className="keys">
+        {KEYS.map(k => <span key={k} className="kb" onClick={() => nameKey(k)}>{k}</span>)}
+        <span className="kb wide" onClick={() => nameKey('DEL')}>DEL</span>
+        <span className="kb wide" onClick={() => nameKey('IDEA')}>IDEA</span>
+        <span className="kb wide go" onClick={finishName}>DONE</span>
+      </div>
     </div>
   );
 }
@@ -406,9 +435,13 @@ function Help() {
   const close = () => { S.help = false; changed(); };
   // One row = name, value, and what a tap (or a knob press) does. The whole row is the button.
   const rows: [string, any, () => void][] = [
-    ['AVATAR', (AVATARS.find(a => a[0] === s.avatar) || AVATARS[0])[1], () => stepAvatar(1)],
+    ['AVATAR', (AVATARS.find(a => a[0] === s.avatar) || AVATARS[0])[1], () => openPick('avatar')],
+    ['NAME', s.botName, () => openPick('name')],
+    ['COSTUME', costumeLabel(s.costumeMode), cycleCostume],
     ['PIXEL LOOK', bitsLabel(s.bits), cycleBits],
     ['VIEW', s.view === 'depth' ? 'RAISED' : 'FRONT', toggleView],
+    ['ROOM', s.room.toUpperCase(), cycleRoom],
+    ['HOLIDAY', HOLIDAY_NAMES[s.holiday] || 'BY DATE', cycleHoliday],
     ['SING-ALONG', s.singAlong ? 'ON' : 'OFF', toggleSing],
     ['TOY TRAIN', TRAIN_NAMES[s.train], cycleTrain],
     ['WALL PICTURE', 'NEXT', nextArt],
@@ -422,7 +455,7 @@ function Help() {
       <div className="label"><span>SETTINGS</span><span>TAP A ROW · OR TURN THE KNOB AND PRESS</span></div>
       <div className="setgrid">
         {rows.map(([k, v, f], i) => (
-          <div key={k} style={rows.length > 10 ? { height: 46, marginBottom: 6 } : undefined} className={`setrow ${menu.sel === i ? 'sel' : ''}`} onClick={() => { menu.sel = i; f(); changed(); }}>
+          <div key={k} className={`setrow ${rows.length > 10 ? 'three' : ''} ${menu.sel === i ? 'sel' : ''}`} onClick={() => { menu.sel = i; f(); changed(); }}>
             <span>{k}</span><b>{v}</b>
           </div>
         ))}
@@ -496,6 +529,10 @@ export default function App() {
     if (location.hash.includes('-mail')) setTimeout(() => pushAlert({ id: 'test-mail', src: 'gmail', title: 'Alex Kim', body: 'Re: Friday plans: sounds good to me', time: 'now' } as any), Number((location.hash.match(/-mailat(\d+)/) || [0, 2500])[1]));
     const acth = location.hash.match(/-act-(\w+)/); if (acth) (S as any).actTest = acth[1];
     const holh = location.hash.match(/-hol-(\w+)/); if (holh) (S as any).holidayTest = holh[1];
+    const cosh = location.hash.match(/-cos-(\w+)/); if (cosh) { S.costumeMode = cosh[1]; }
+    if (location.hash.includes('-pickav')) setTimeout(() => { S.pick = 'avatar'; changed(); }, 1900);
+    if (location.hash.includes('-pickname')) setTimeout(() => { S.pick = 'name'; changed(); }, 1900);
+    const rmh = location.hash.match(/-room-(\w+)/); if (rmh) S.room = rmh[1];
     if (location.hash.includes('-achlist')) setTimeout(() => { S.achList = true; changed(); }, 1900);
     if (location.hash.includes('-menu')) setTimeout(() => { S.help = true; changed(); }, 1900);
     const ah = location.hash.match(/-art(pop)?/); if (ah) setTimeout(() => { const im = new Image(); im.onload = () => { const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; cv.getContext('2d')!.drawImage(im, 0, 0); onArt({ title: 'Test Painting', who: 'Test', year: '1889', kind: ah[1] ? 'pop' : 'painting', data: cv.toDataURL() }); }; im.src = 'test-art.png'; }, 800);
@@ -512,10 +549,11 @@ export default function App() {
         <TopBar />
         <Status />
         <ContextCard />
-        {!s.setup && s.tab === 'focus' && <FocusPanel />}
-        {!s.setup && s.tab === 'alerts' && <AlertsPanel />}
-        {!s.setup && s.tab === 'music' && <MusicPanel />}
-        <SetupPick />
+        {!s.setup && !s.pick && s.tab === 'focus' && <FocusPanel />}
+        {!s.setup && !s.pick && s.tab === 'alerts' && <AlertsPanel />}
+        {!s.setup && !s.pick && s.tab === 'music' && <MusicPanel />}
+        <AvatarPick />
+        <NamePick />
         <SingBubble />
         <ThoughtBubble />
         <ArtLabel />

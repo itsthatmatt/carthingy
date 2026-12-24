@@ -124,12 +124,50 @@ const root: any = {};
     return backCv;
   }
 
+  // Room themes: a wall pattern over the plain wall, floor colors, and a few things that move.
+  const ROOMFLOOR = { dungeon: ['#3d404c', '#30323c', '#1b1c23'], ship: ['#2a3445', '#222a39', '#121824'], cabin: ['#5a3a22', '#4a2f1b', '#2c1b10'] };
+  const hash2 = (a, b) => ((a * 73856093) ^ (b * 19349663)) >>> 0;
+  function roomWall() {
+    const r = S.room, bot = 206;
+    if (r === 'dungeon') {                                                 // stone blocks
+      R(0, 0, LW, bot, '#15161c');
+      for (let row = 0, y = 0; y < bot; row++, y += 13) for (let x = (row % 2 ? -15 : 0); x < LW; x += 30) {
+        const h = hash2(row, x + 40), w = 29, col = ['#2a2c37', '#2f313d', '#262832', '#333644'][h % 4];
+        R(x, y, w, 12, col); R(x, y, w, 1, '#3d4050'); R(x, y + 11, w, 1, '#1e2028');
+        if (h % 7 === 0) { P(x + 8, y + 5, '#1e2028'); P(x + 9, y + 6, '#1e2028'); P(x + 10, y + 6, '#1e2028'); }       // a crack
+        if (h % 11 === 0) R(x + 16, y + 9, 5, 2, '#2f5a3a');                                                              // moss
+      }
+      [[112, 92], [262, 92]].forEach(([x, y]) => { R(x, y, 2, 12, '#5a4326'); R(x - 2, y - 2, 6, 3, '#6b6f80'); R(x - 3, y + 9, 8, 2, '#3a3c48'); });   // torch holders (the flames move: roomLive)
+    }
+    if (r === 'ship') {                                                    // metal panels and a light strip
+      R(0, 0, LW, bot, '#18202d');
+      for (let x = 0; x < LW; x += 50) { R(x, 0, 1, bot, '#0e141d'); R(x + 1, 0, 1, bot, '#243044'); [[4, 6], [45, 6], [4, 198], [45, 198], [4, 106], [45, 106]].forEach(([dx, dy]) => P(x + dx, dy, '#3a4a66')); }
+      R(0, 102, LW, 1, '#0e141d'); R(0, 103, LW, 1, '#243044');
+      R(0, 110, LW, 2, '#1f6f78'); R(0, 111, LW, 1, '#39d0c8');
+      for (let x = 20; x < LW; x += 100) { R(x, 180, 18, 8, '#0e141d'); for (let k = 0; k < 4; k++) R(x + 2 + k * 4, 182, 2, 4, '#243044'); }   // vents
+    }
+    if (r === 'cabin') {                                                   // logs
+      for (let row = 0, y = 0; y < bot; row++, y += 12) {
+        R(0, y, LW, 12, row % 2 ? '#4a301c' : '#523620'); R(0, y, LW, 2, '#6a4628'); R(0, y + 10, LW, 2, '#2c1b10');
+        for (let x = (row * 67) % 90; x < LW; x += 90 + (row % 3) * 20) { R(x, y + 4, 5, 3, '#2c1b10'); P(x + 2, y + 5, '#6a4628'); R(x + 9, y + 5, 14, 1, '#3a2515'); }   // knots and grain
+      }
+    }
+  }
+  function roomLive() {                                 // drawn each frame, after the cached wall
+    const r = S.room;
+    if (r === 'dungeon') [[112, 92], [262, 92]].forEach(([x, y], i) => {
+      const k = (T + i * 2) % 4, h = [7, 9, 8, 10][k], dx = [0, 1, 0, -1][k];
+      R(x - 1 + dx, y - 3 - h, 4, h, '#ff8a1f'); R(x + dx, y - 1 - h, 2, h - 2, '#ffd23f'); P(x + dx, y - 4 - h, '#ff5a1f'); R(x - 2, y - 5, 6, 3, '#ff8a1f');
+    });
+    if (r === 'ship') for (let i = 0; i < 5; i++) R(30 + i * 80, 111, 6, 1, (T + i * 3) % 16 < 8 ? '#b8fff8' : '#39d0c8');
+  }
   function drawBackground() {
     if (HI) return drawBackgroundHi();
     // wall: dark gradient, dithered; faint wallpaper stripes; baseboard
     ditherV2(0, 0, LW, DESK + 40, ['#101016', '#14141c', '#191922', '#1d1d28']);
     for (let x = 6; x < LW; x += 24) for (let y = 0; y < DESK; y += 2) P(x, y, (y >> 1) % 3 ? '#1a1a24' : '#16161f');
     ditherV(0, DESK + 40, LW, LH - DESK - 40, '#121218', '#0c0c10');
+    roomWall();
     R(0, 206, LW, 2, '#24242f'); R(0, 208, LW, 1, '#0a0a0e');
     // window frame + sill + curtains (glass is drawn every frame)
     const wx = 26, wy = 30, ww = 72, wh = 46;
@@ -529,6 +567,62 @@ const root: any = {};
     }
   }
 
+  // Costumes: now and then the bot dresses up for a short time. Plain boxes, so they are the same in every look.
+  function costume(X, Y) {
+    const k = S.costume; if (!k) return;
+    const lx = X + 9, ly = Y + 9, K = '#0b0b10';
+    if (k === 'wizard') {                                // round glasses, a scar, a striped scarf
+      [lx + 6, lx + 24].forEach(gx => { R(gx + 2, ly + 5, 8, 1, K); R(gx + 2, ly + 16, 8, 1, K); R(gx, ly + 7, 1, 8, K); R(gx + 11, ly + 7, 1, 8, K); P(gx + 1, ly + 6, K); P(gx + 10, ly + 6, K); P(gx + 1, ly + 15, K); P(gx + 10, ly + 15, K); });
+      R(lx + 18, ly + 10, 6, 1, K);
+      [[0, 0], [-1, 1], [0, 2], [1, 2], [0, 3], [-1, 4]].forEach(([dx, dy]) => P(lx + 33 + dx, ly + 1 + dy, '#b3261e'));
+      for (let i = 0; i < 10; i++) R(Math.round(X - 1 + i * 6.2), Y + 44, 7, 6, i % 2 ? '#e0a020' : '#8a1620');        // the scarf, high on the body so the desk does not hide it
+      for (let i = 0; i < 4; i++) R(X - 5, Y + 46 + i * 4, 6, 4, i % 2 ? '#8a1620' : '#e0a020');
+    }
+    if (k === 'suit') {                                  // long dark hair, a short beard, black suit with a tie
+      R(X + 3, Y - 3, BW - 6, 5, K); R(X + 8, Y - 5, BW - 16, 2, K); R(X - 1, Y, 5, 34, K); R(X + BW - 4, Y, 5, 34, K); R(X - 2, Y + 30, 3, 8, K); R(X + BW - 1, Y + 30, 3, 8, K);
+      for (let y = 0; y < 7; y++) for (let x = (y % 2); x < 30 - y * 2; x += 2) P(lx + 6 + y + x, ly + 27 + y, 'rgba(10,10,16,.55)');
+      R(X + 1, Y + 45, BW - 2, BH - 46, '#101016');
+      for (let i = 0; i < 6; i++) { R(X + 30 - (6 - i) * 2, Y + 45 + i, (6 - i) * 4, 1, '#e8e8ee'); P(X + 29 - (6 - i) * 2, Y + 45 + i, '#3a3a48'); P(X + 30 + (6 - i) * 2, Y + 45 + i, '#3a3a48'); }
+      R(X + 28, Y + 45, 4, 2, K); R(X + 29, Y + 47, 2, 4, K);
+    }
+    if (k === 'shades') {                                // small dark glasses, a long black coat, green code in the air
+      [lx + 7, lx + 25].forEach(gx => { R(gx, ly + 9, 10, 5, K); R(gx + 1, ly + 14, 8, 1, K); R(gx + 1, ly + 10, 3, 1, '#4a4a5a'); });
+      R(lx + 17, ly + 10, 8, 1, K);
+      R(X + 1, Y + 45, BW - 2, BH - 46, '#0e0e13'); R(X + 29, Y + 45, 2, BH - 46, '#2a2a36'); R(X - 3, Y + 43, 10, 3, '#0e0e13'); R(X + BW - 7, Y + 43, 10, 3, '#0e0e13');   // coat with a high collar
+      R(X - 4, Y + 46, 5, 46, '#0e0e13'); R(X + BW - 1, Y + 46, 5, 46, '#0e0e13'); R(X - 5, Y + 88, 3, 6, '#0e0e13'); R(X + BW + 2, Y + 88, 3, 6, '#0e0e13');
+      for (let i = 0; i < 8; i++) { const cx = X - 26 + i * 16 + (i > 3 ? 8 : 0), cy = Y - 14 + ((T * 3 + i * 23) % 70); if (cx > X - 6 && cx < X + BW + 4) continue; R(cx, cy, 1, 3, '#39ff6a'); R(cx, cy - 5, 1, 3, '#1f9a3d'); R(cx, cy - 10, 1, 2, '#0f5a22'); }
+    }
+    if (k === 'pirate') {                                // hat with a skull, an eye patch
+      R(X + 2, Y - 3, BW - 4, 5, K); R(X + 8, Y - 9, BW - 16, 6, K); R(X + 14, Y - 13, BW - 28, 4, K); R(X - 2, Y - 1, 6, 3, K); R(X + BW - 4, Y - 1, 6, 3, K);
+      R(X + 27, Y - 9, 6, 5, '#e8e8ee'); P(X + 28, Y - 7, K); P(X + 31, Y - 7, K); R(X + 28, Y - 4, 4, 1, '#e8e8ee');
+      R(lx + 25, ly + 7, 10, 9, K); for (let i = 0; i < 42; i++) P(lx + i, ly + 2 + Math.round(i * 0.14), K);
+    }
+    if (k === 'cowboy') {                                // wide hat, red bandana
+      const H = ['#3a2412', '#6b4423', '#8a5a2e', '#a8733c'];
+      R(X - 8, Y - 2, BW + 16, 4, H[1]); R(X - 8, Y - 2, BW + 16, 1, H[3]); R(X - 10, Y - 4, 6, 3, H[1]); R(X + BW + 4, Y - 4, 6, 3, H[1]);
+      R(X + 10, Y - 14, BW - 20, 12, H[2]); R(X + 12, Y - 16, BW - 24, 3, H[2]); R(X + 24, Y - 16, 12, 2, H[1]); R(X + 10, Y - 5, BW - 20, 3, H[0]);
+      for (let i = 0; i < 14; i++) R(X + 16 + i, Y + 49 + Math.min(i, 13 - i) , 28 - 2 * i > 0 ? 1 : 0, 1, '#c8242c'); for (let i = 0; i < 8; i++) R(X + 16 + i, Y + 49 + i, 28 - 2 * i, 1, '#c8242c'); P(X + 24, Y + 52, '#fff'); P(X + 34, Y + 52, '#fff'); P(X + 29, Y + 54, '#fff');
+    }
+    if (k === 'detective') {                             // checked cap with two peaks, a pipe
+      const D = ['#4a3a24', '#7a6240', '#96794f'];
+      R(X + 6, Y - 10, BW - 12, 11, D[1]); R(X + 10, Y - 13, BW - 20, 3, D[1]); R(X - 3, Y - 2, 12, 3, D[0]); R(X + BW - 9, Y - 2, 12, 3, D[0]);
+      for (let y = Y - 10; y < Y; y += 3) for (let x = X + 7 + ((y - Y) % 2 ? 3 : 0); x < X + BW - 8; x += 6) R(x, y, 3, 2, D[2]);
+      R(X + 27, Y - 15, 6, 2, D[0]);
+      R(lx + 36, ly + 27, 9, 2, '#3a2412'); R(lx + 43, ly + 23, 5, 6, '#5a3a1c'); const sm = T % 8; P(lx + 45, ly + 20 - sm, 'rgba(200,200,210,.7)'); P(lx + 46, ly + 16 - sm, 'rgba(200,200,210,.4)');
+    }
+  }
+  // A small picture of one avatar, for the pick screen. Drawn one time per avatar and look.
+  const thumbs = {};
+  function thumb(key) {
+    if (!S || !c) return null;
+    const id = key + '|' + (S.bits || 16); if (thumbs[id]) return thumbs[id];
+    const was = S.avatar, cos = S.costume, bp = M.backPass, od = M.onDesk, hop = M.hop;
+    S.avatar = key; S.costume = ''; M.backPass = 1; M.thumb = 1; M.onDesk = 1; M.hop = 0;
+    let cv; try { cv = layer(() => { skinOn(); drawBot(20, 22, 'normal', '#8b8b9a'); skinOff(); }); } finally { S.avatar = was; S.costume = cos; M.backPass = bp; M.thumb = 0; M.onDesk = od; M.hop = hop; }
+    const k = HI ? 2 : 1, out = document.createElement('canvas'); out.width = 100 * k; out.height = 120 * k;
+    out.getContext('2d').drawImage(cv, 0, 0, 100 * k, 120 * k, 0, 0, 100 * k, 120 * k);
+    return thumbs[id] = out;
+  }
   function drawBot(X, Y, mood, appColor) {
     const chr = charNow(); if (chr) { if (depthOn() && !M.onDesk) { M.bx = X; M.by = Y; M.earCol = earColor(mood, appColor); return; } return drawChar(chr, X, Y, mood, appColor); }
     const B = RAMP.slate;
@@ -653,6 +747,7 @@ const root: any = {};
     const lamp = mood === 'surprised' && T % 4 < 2 ? '#ff3b3b' : mood === 'sleep' ? '#3b3b48' : appColor;
     if (mood !== 'sleep') glow(X + 51, Y + 70, 7, lamp + '66');
     sball(X + 51, Y + 70, 2, 2, [RAMP.ink[0], lamp, lamp, lamp, '#ffffff', '#ffffff']);
+    if (!M.backPass || M.thumb) costume(X, Y);
     // mood extras: "!" , z z z, music notes, thought dots
     if (mood === 'surprised') { glyph('!', X + BW / 2 - 1, Y - 16, RAMP.orange[0], 3); glyph('!', X + BW / 2 - 2, Y - 17, RAMP.orange[3], 3); }
     if (mood === 'sleep') { const z = T % 16; glyph('z', X + BW + 6, Y - 2 - z / 2, '#8b8b9a'); glyph('z', X + BW + 13, Y - 10 - z / 2, '#8b8b9a', 2); }
@@ -1120,18 +1215,31 @@ const root: any = {};
   }
   function holiday() {
     if (S.holidayTest) return S.holidayTest;
+    if (S.holiday && S.holiday !== 'auto') return S.holiday === 'off' ? '' : S.holiday;      // a pick in Settings
     const d = pcDate(), y = d.getFullYear(), mo = d.getMonth() + 1, da = d.getDate(), day = 86400000;
+    const near = (tab, before, after) => { const m = tab[y]; if (!m) return false; const t = new Date(y, m[0] - 1, m[1]).getTime(), n = new Date(y, mo - 1, da).getTime(); return n >= t - before * day && n <= t + after * day; };
+    if (near(LUNAR, 3, 1)) return 'lunar';
+    if (near(DIWALI, 1, 1)) return 'diwali';
     if ((mo === 12 && da === 31) || (mo === 1 && da <= 1)) return 'newyear';
     if (mo === 12) return 'xmas';
     if (mo === 2 && da >= 7 && da <= 14) return 'valentine';
     if (mo === 3 && da >= 14 && da <= 17) return 'stpat';
-    const ea = easter(y); if (d >= new Date(ea.getTime() - 7 * day) && d <= new Date(ea.getTime() + day)) return 'easter';
+    const ea = easter(y), mg = ea.getTime() - 47 * day; if (d.getTime() >= mg - 4 * day && d.getTime() <= mg + day) return 'mardigras';
+    if (mo === 4 && da >= 20 && da <= 22) return 'earth';
+    if (mo === 5 && da >= 3 && da <= 5) return 'cinco';
+    if (mo === 6 && da >= 24) return 'pride';
+    if (d >= new Date(ea.getTime() - 7 * day) && d <= new Date(ea.getTime() + day)) return 'easter';
     if (mo === 7 && da <= 4) return 'july4';
     if (mo === 10 && da >= 15) return 'halloween';
     if (mo === 11) { const first = new Date(y, 10, 1).getDay(), thu = 1 + ((4 - first + 7) % 7) + 21; if (da >= thu - 6 && da <= thu) return 'thanks'; }
     return '';
   }
+  // Holidays whose date changes each year: [month, day]. Hanukkah is not in the automatic list (it is in December, with Christmas); pick it in Settings.
+  const LUNAR = { 2027: [2, 6], 2028: [1, 26], 2029: [2, 13], 2030: [2, 3] }, DIWALI = { 2027: [10, 29], 2028: [10, 17], 2029: [11, 5], 2030: [10, 26] };
   const HOLS = {
+    lunar: ['#ff3b3b', '#ffd23f', '#ff3b3b', '#ffb347'], mardigras: ['#9b4dff', '#3bdc5a', '#ffd23f', '#9b4dff'], earth: ['#3bdc5a', '#4aa8ff', '#8ff08f', '#2f7fd0'],
+    cinco: ['#ff3b3b', '#ffffff', '#1f9a4d', '#ffd23f'], pride: ['#ff3b3b', '#ff8a1f', '#ffd23f', '#3bdc5a', '#4aa8ff', '#9b4dff'],
+    diwali: ['#ff8a1f', '#ffd23f', '#ff4f8b', '#ffd23f'], hanukkah: ['#4aa8ff', '#ffffff', '#c0d8ff', '#2f6fd0'],
     xmas: ['#ff3b3b', '#3bdc5a', '#ffd23f', '#4aa8ff'], newyear: ['#ffd23f', '#ffffff', '#f2c14e', '#c0c0ff'],
     valentine: ['#ff4f8b', '#ff9ac0', '#ff3b3b', '#ffffff'], stpat: ['#3bdc5a', '#8ff08f', '#1f8a3d', '#ffd23f'],
     easter: ['#ffb0d8', '#b0e0ff', '#fff2a0', '#c8f0b0'], july4: ['#ff3b3b', '#ffffff', '#3b6bff', '#ffffff'],
@@ -1154,10 +1262,25 @@ const root: any = {};
       }
     }
   }
+  function holidayProp(h) {
+    const fl = (x, y) => { const k = T % 4 < 2 ? 0 : 1; R(x, y - 3 - k, 2, 3 + k, '#ffb347'); R(x, y - 2, 2, 2, '#ffe27a'); };      // a small flame
+    if (h === 'lunar') [[118, 14], [252, 14]].forEach(([x, y]) => {       // two red lanterns on the wall
+      R(x + 4, y, 1, 5, '#6b4a1a'); sbox(x, y + 5, 9, 11, RAMP.red, { r: 1 }); R(x + 1, y + 5, 7, 1, '#ffd23f'); R(x + 1, y + 15, 7, 1, '#ffd23f'); R(x + 4, y + 7, 1, 7, '#ffd23f'); R(x + 3, y + 16, 3, 4, '#ffd23f');
+    });
+    if (h === 'diwali') [226, 238, 250].forEach(x => { sbox(x, DESK - 4, 8, 4, RAMP.orange, { r: 1 }); fl(x + 3, DESK - 4); });          // three oil lamps on the desk
+    if (h === 'hanukkah') {                                              // a menorah on the desk
+      const x = 226, y = DESK - 3; R(x, y, 28, 3, '#c8b060'); R(x + 13, y - 14, 2, 14, '#c8b060');
+      for (let k = 0; k < 9; k++) { const cx = x + 1 + k * 3 + (k > 4 ? 1 : 0), top = k === 4 ? y - 16 : y - 11; R(cx, top, 2, y - top, k === 4 ? '#c8b060' : '#e0cc80'); fl(cx, top); }
+    }
+    if (h === 'mardigras') { sball(245, DESK - 8, 6, 5, RAMP.purple); R(238, DESK - 12, 14, 2, '#ffd23f'); R(241, DESK - 9, 3, 2, '#101018'); R(246, DESK - 9, 3, 2, '#101018'); }   // a mask
+    if (h === 'earth') { sball(245, DESK - 8, 7, 7, RAMP.blue); R(241, DESK - 12, 4, 3, '#3bdc5a'); R(246, DESK - 8, 4, 4, '#3bdc5a'); R(242, DESK - 5, 2, 2, '#3bdc5a'); }   // a globe
+    if (h === 'cinco') { sbox(238, DESK - 5, 14, 5, RAMP.orange, { r: 1 }); for (let k = 0; k < 6; k++) R(240 + k * 2, DESK - 7 - (k % 3), 1, 2 + (k % 3), ['#1f9a4d', '#ff3b3b', '#ffd23f'][k % 3]); }   // a bowl of peppers
+  }
   function decorations() {
     if (HI) return decorationsHi();
     const h = holiday(); if (!h) return;
-    const cols = HOLS[h], kind = { july4: 'flag', valentine: 'heart', thanks: 'leaf', stpat: 'shamrock' }[h] || 'bulb';
+    holidayProp(h);
+    const cols = HOLS[h] || HOLS.xmas, kind = { july4: 'flag', cinco: 'flag', pride: 'flag', mardigras: 'flag', valentine: 'heart', thanks: 'leaf', stpat: 'shamrock', earth: 'shamrock' }[h] || 'bulb';
     garland(16, 21, 108, 6, cols, kind);                            // over the window
     garland(10, DESK + 6, 200, 6, cols, kind); garland(200, DESK + 6, 390, 6, cols, kind);   // along the desk front
     if (h === 'xmas') {                                              // stocking on the shelf
@@ -1207,6 +1330,7 @@ const root: any = {};
     c.fillStyle = vg(0, DESK + 40, ['#0f0f16', '#15151e', '#1b1b26', '#1f1f2b']); c.fillRect(0, 0, LW, DESK + 40);
     c.fillStyle = 'rgba(255,255,255,.025)'; for (let x = 6; x < LW; x += 24) c.fillRect(x, 0, 1.2, DESK);      // wallpaper stripes
     c.fillStyle = vg(DESK + 40, LH, ['#121218', '#0b0b10']); c.fillRect(0, DESK + 40, LW, LH - DESK - 40);
+    roomWall();
     rf(0, 205, LW, 3.5, 0.5, vg(205, 208.5, ['#2c2c3a', '#16161e']));            // baseboard
     // window: frame, sill, rod, curtains
     const wx = 26, wy = 30, ww = 72, wh = 46;
@@ -1544,7 +1668,8 @@ const root: any = {};
   }
   function decorationsHi() {
     const h = holiday(); if (!h) return;
-    const cols = HOLS[h], kind = { july4: 'flag', valentine: 'heart', thanks: 'leaf', stpat: 'shamrock' }[h] || 'bulb';
+    holidayProp(h);
+    const cols = HOLS[h] || HOLS.xmas, kind = { july4: 'flag', cinco: 'flag', pride: 'flag', mardigras: 'flag', valentine: 'heart', thanks: 'leaf', stpat: 'shamrock', earth: 'shamrock' }[h] || 'bulb';
     garlandHi(16, 21, 108, 6, cols, kind); garlandHi(10, DESK + 6, 200, 6, cols, kind); garlandHi(200, DESK + 6, 390, 6, cols, kind);
     if (h === 'xmas') {
       c.beginPath(); c.moveTo(330, 79); c.lineTo(337, 79); c.lineTo(337, 85); c.quadraticCurveTo(342, 85, 341, 89); c.quadraticCurveTo(340, 91.5, 335, 90.5); c.lineTo(331, 89.5); c.quadraticCurveTo(329.5, 88, 330, 85); c.closePath();
@@ -1866,7 +1991,7 @@ const root: any = {};
   function drawDepthRoom() {
     const yb = FLOORY, sw = 12, drop = 14, bits = S.bits || 16, soft = bits !== 8;
     const fx = (x, y) => VPX + (x - VPX) * (y - VPY) / (yb - VPY);                 // where a floor line that starts at x on the back wall is at height y
-    const FL = bits === 8 ? ['#2c1a08', '#1c1004', '#000000'] : ['#4a3324', '#3c291d', '#2b1d14'];   // plank, far plank, seam
+    const FL = ROOMFLOOR[S.room] || (bits === 8 ? ['#2c1a08', '#1c1004', '#000000'] : ['#4a3324', '#3c291d', '#2b1d14']);   // plank, far plank, seam
     if (!HI) {
       for (let y = yb; y < LH; y++) { const t = Math.min(1, (y - yb) / drop), xl = Math.round(sw * (1 - t)), xr = Math.round(LW - sw * (1 - t)); R(xl, y, xr - xl, 1, y < yb + 10 ? FL[1] : FL[0]); }
       for (let x = sw - 66, k = 0; x <= LW - sw + 66; x += 22, k++) {
@@ -1924,13 +2049,15 @@ const root: any = {};
     dpoly([[X + 14, Y + 1], [X + BW - 14, Y + 1], [X + BW - 17, Y - 3], [X + 17, Y - 3]], RAMP.slate[4]);
   }
 
+  let roomWas = '';
   function draw(ctx, state, tick, apps) {
     S = state; T = tick; APPS = apps;
     const bits0 = S.bits || 16, hiNow = bits0 >= 64 ? bits0 : 0;
-    if (hiNow !== HI) { HI = hiNow; bgCache = deskCache = null; }
+    if (hiNow !== HI || roomWas !== S.room) { HI = hiNow; roomWas = S.room; bgCache = deskCache = null; }
     c = HI ? hctx : loctx; const K = HI ? 2 : 1; c.setTransform(K, 0, 0, K, 0, 0);   // both smooth looks draw at full screen size
     if (!bgCache) { bgCache = layer(drawBackground); deskCache = layer(drawDeskLayer); }
     c.drawImage(bgCache, 0, 0, LW, LH);
+    roomLive();
     const depth = depthOn(); if (depth) drawDepthRoom();
     drawGlass();
     drawArt();
@@ -1978,10 +2105,11 @@ const root: any = {};
     else if (HI) finishHi(ctx);
     else { ctx.imageSmoothingEnabled = false; ctx.drawImage(lo, 0, 0, LW * 2, LH * 2); }
   }
-  root.ThingyScene = { draw, wxNow, bot: () => lastBot, artLayout: a => (a && a.img && a.img.width ? artLayout(a) : null) };
+  root.ThingyScene = { thumb, draw, wxNow, bot: () => lastBot, artLayout: a => (a && a.img && a.img.width ? artLayout(a) : null) };
 })(root);
 
 export const drawScene = (ctx: CanvasRenderingContext2D, state: any, tick: number) => root.ThingyScene.draw(ctx, state, tick, APPS);
 export const wxNow = (state: any) => root.ThingyScene.wxNow(state);
 export const artBox = (a: any): null | { x: number; y: number; iw: number; ih: number; lx: number; ly: number; lw: number } => root.ThingyScene.artLayout(a);
 export const botPos = (): { x: number; y: number } => root.ThingyScene.bot();
+export const avatarThumb = (key: string): HTMLCanvasElement | null => root.ThingyScene.thumb(key);

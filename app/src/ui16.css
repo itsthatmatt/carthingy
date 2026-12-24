@@ -283,8 +283,31 @@ canvas.px { image-rendering: pixelated; display: block; }
 .ach16 .achtitle { font-family: 'Pixelify Sans', monospace; font-size: 24px; line-height: 1.15; color: #fff; margin-top: 12px; }
 .ach16 .achline { font-size: 23px; line-height: 1.05; margin-top: 10px; color: #f2e6b8; }
 .ach16 .achrew { font-size: 20px; margin-top: 8px; color: #7be07b; }
-.achrow { float: left; width: 49%; height: 52px; margin: 0 1% 3px 0; padding: 2px 10px; box-sizing: border-box; overflow: hidden; border: 2px solid #2b2f4a; opacity: .55; }
+.achrow { float: left; width: 49%; height: 45px; margin: 0 1% 3px 0; padding: 2px 10px; box-sizing: border-box; overflow: hidden; border: 2px solid #2b2f4a; opacity: .55; }
 .achrow.got { border-color: #ffd34d; opacity: 1; }
 .achrow b { display: block; width: auto !important; font-size: 14px; font-weight: 400; color: #ffd34d !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.achrow span { display: block; font-family: 'VT323', monospace; font-size: 14px; line-height: 13px; color: #c9cde6; margin-top: 1px; height: 26px; overflow: hidden; }
+.achrow span { display: block; font-family: 'VT323', monospace; font-size: 14px; line-height: 12px; color: #c9cde6; margin-top: 0; height: 24px; overflow: hidden; }
 .bits32 .ach16, .bits64 .ach16, .bitshd .ach16 { border-radius: 14px; box-shadow: 0 0 0 2px #ffd34d, 0 0 0 4px #7a5a00, 0 12px 30px rgba(0,0,0,.6); }
+
+/* ===================== PICK SCREENS: avatar grid, name keyboard ===================== */
+.setrow.three { width: 32.33%; height: 56px; padding: 0 10px; font-size: 15px; }
+.setrow.three b { font-size: 18px; max-width: 58%; }
+.pick16 { z-index: 35 !important; }
+.pgbtn { color: #ffd34d !important; width: auto !important; margin-right: 14px; cursor: pointer; }
+.avgrid { margin-top: 8px; overflow: hidden; }
+.avtile { float: left; width: 15.66%; height: 160px; margin: 0 1% 8px 0; box-sizing: border-box; border: 2px solid #2b2f4a; background: #1b1e33; text-align: center; cursor: pointer; overflow: hidden; }
+.avtile.cur { border-color: #ffd34d; }
+.avtile.sel { border-color: #ff6a1f; background: #2f3350; }
+.avtile:active { transform: translateY(2px); }
+.avtile span { display: block; font-size: 14px; color: #e6e8f5; margin-top: 2px; }
+.avthumb { width: 100px; height: 120px; margin-top: 8px; image-rendering: pixelated; }
+.namerow { overflow: hidden; margin-top: 6px; height: 96px; }
+.namerow .avthumb { float: left; width: 80px; height: 96px; margin: 0 18px 0 6px; }
+.namebox { float: left; width: 560px; height: 62px; margin-top: 16px; padding: 0 16px; box-sizing: border-box; line-height: 62px; font-size: 38px; letter-spacing: 3px; color: #ffd34d; background: #0f1120; border: 2px solid #3c4468; }
+.namebox i { color: #ff6a1f; font-style: normal; animation: blink16 1s steps(2) infinite; }
+@keyframes blink16 { 50% { opacity: 0; } }
+.keys { margin-top: 8px; overflow: hidden; }
+.kb { float: left; width: 9.6%; height: 50px; margin: 0 .4% 6px 0; box-sizing: border-box; line-height: 46px; text-align: center; font-size: 24px; color: #e6e8f5; background: #2a2e4a; border: 2px solid #3c4468; cursor: pointer; }
+.kb:active { background: #ff6a1f; color: #000; }
+.kb.wide { width: 19.6%; font-size: 18px; }
+.kb.wide.go { width: 39.6%; background: #ff6a1f; color: #1a0d04; border-color: #ffd0ad; display: block !important; padding: 0 !important; }
