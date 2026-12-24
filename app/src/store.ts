@@ -29,7 +29,7 @@ export const S = {
   ach: null as null | { id: string; title: string; line: string; reward: string }, achUntil: 0, achList: false,   // the achievement banner on the screen now, and the list screen
   room: (localStorage.getItem('thingy.room') || 'cozy') as string,       // room theme: cozy, dungeon, ship, cabin
   holiday: (localStorage.getItem('thingy.holiday') || 'auto') as string,   // auto (by date), off, or one holiday all the time
-  pick: (!localStorage.getItem('thingy.avatar') && !/^#app-/.test(location.hash) || location.hash.includes('-setup') ? 'avatar' : '') as '' | 'avatar' | 'name',                              // a pick screen that is open now
+  pick: (!localStorage.getItem('thingy.setupDone') && !/^#app-/.test(location.hash) || location.hash.includes('-setup') ? 'avatar' : '') as '' | 'avatar' | 'name',                              // a pick screen that is open now
   pickBots: false,                                                 // the avatar screen shows the robot colors
   botName: (localStorage.getItem('thingy.botName') || 'THINGY') as string,   // the name the owner gave the avatar
   costume: '', costumeMode: (localStorage.getItem('thingy.costume') || 'random') as string, costumeUntil: 0, nextCostume: performance.now() + (3 + Math.random() * 4) * 60000,
@@ -48,7 +48,7 @@ export const S = {
   verse: null as [string, string] | null,
   owner: '', verses: true, greeted: false,
   avatar: (localStorage.getItem('thingy.avatar') || 'classic') as string,      // which bot: see AVATARS
-  setup: !localStorage.getItem('thingy.avatar') && !/^#app-/.test(location.hash) || location.hash.includes('-setup'),   // first run: show the pick screen (test hooks skip it)
+  setup: !localStorage.getItem('thingy.setupDone') && !/^#app-/.test(location.hash) || location.hash.includes('-setup'),   // first run: show the pick screen (test hooks skip it)
   usage: (() => { const u = JSON.parse(localStorage.getItem('thingy.usage') || '{}'); return u.day === todayKey ? u : { day: todayKey, sec: {} as Record<string, number> }; })(),
 };
 
@@ -276,6 +276,7 @@ export function nameKey(k: string) {
 }
 export function finishName() {
   S.botName = S.botName.trim() || 'THINGY'; localStorage.setItem('thingy.botName', S.botName);
+  if (S.setup) localStorage.setItem('thingy.setupDone', '1');
   S.pick = ''; S.setup = false; changed();
 }
 export function openPick(p: 'avatar' | 'name') { S.pick = p; S.pickBots = false; S.help = false; menu.sel = Math.max(0, AVATARS.findIndex(a => a[0] === S.avatar) - 5); changed(); }   // tile 0 is the robot card, then the others
@@ -338,7 +339,7 @@ export function factoryReset() {
 }
 
 export function onPrefs(p: any) {
-  if (p?.avatar && p.avatar !== 'device') { setAvatar(String(p.avatar)); if (S.setup) { S.setup = false; S.pick = ''; } }     // a pick in the DeskThing app wins
+  if (p?.avatar && p.avatar !== 'device') { setAvatar(String(p.avatar)); if (S.setup && S.pick === 'avatar') { S.pick = 'name'; S.pickBots = false; } }     // a pick in the DeskThing app wins: the first start then asks only for the name
   S.owner = String(p?.name || ''); S.verses = p?.verses !== false;
   if (S.owner && !S.greeted) { S.greeted = true; if (achHas('hello') && !S.ach) { S.thought = { kind: 'fun', text: `Hi, ${S.owner}! I am Thingy.` } as any; S.thoughtUntil = performance.now() + 9000; } changed(); }
 }
