@@ -3,8 +3,8 @@
   "isWebApp": true,
   "requires": [],
   "label": "Thingy",
-  "version": "0.15.6",
-  "version_code": 15.6,
+  "version": "0.15.7",
+  "version_code": 15.7,
   "compatible_server": [
     11
   ],

@@ -456,6 +456,7 @@ function Help() {
   const close = () => { S.help = false; changed(); };
   // One row = name, value, and what a tap (or a knob press) does. The whole row is the button.
   const rows: [string, any, () => void][] = [
+    ['CLOSE', 'X', close],                                   // first, at the top: DeskThing keeps the bottom edge of the screen for its play bar
     ['AVATAR', (AVATARS.find(a => a[0] === s.avatar) || AVATARS[0])[1], () => openPick('avatar')],
     ['NAME', s.botName, () => openPick('name')],
     ['COSTUME', isBot(s.avatar) ? costumeLabel(s.costumeMode) : 'ROBOTS ONLY', () => { if (isBot(s.avatar)) cycleCostume(); }],
@@ -469,14 +470,14 @@ function Help() {
     ['ACHIEVEMENTS', achTotal(), () => { S.achList = true; S.help = false; }],
   ];
   if (hasLyrics) rows.push(['LYRICS LATER', (s.lyricOffset >= 0 ? '+' : '') + (s.lyricOffset / 1000).toFixed(1) + 's', () => nudgeLyrics(500)], ['LYRICS SOONER', '-0.5s', () => nudgeLyrics(-500)]);
-  rows.push(['RELOAD THINGY', 'RELOAD', () => location.reload()], ['NEW OWNER', resetArm ? 'SURE? TAP AGAIN' : 'RESET', () => { if (resetArm) factoryReset(); else { resetArm = true; setTimeout(() => { resetArm = false; changed(); }, 4000); } }], ['CLOSE', 'X', close]);
+  rows.push(['RELOAD THINGY', 'RELOAD', () => location.reload()], ['NEW OWNER', resetArm ? 'SURE? TAP AGAIN' : 'RESET', () => { if (resetArm) factoryReset(); else { resetArm = true; setTimeout(() => { resetArm = false; changed(); }, 4000); } }]);
   menu.acts = rows.map(r => r[2]); if (menu.sel >= rows.length) menu.sel = 0;
   return (
     <div className="help" onClick={e => e.stopPropagation()}>
       <div className="label"><span>SETTINGS</span><span>TAP A ROW · OR TURN THE KNOB AND PRESS</span></div>
       <div className="setgrid">
         {rows.map(([k, v, f], i) => (
-          <div key={k} className={`setrow ${rows.length > 10 ? 'three' : ''} ${menu.sel === i ? 'sel' : ''}`} onClick={() => { menu.sel = i; f(); changed(); }}>
+          <div key={k} className={`setrow ${rows.length > 10 ? 'three' : ''} ${rows.length > 15 ? 'tight' : ''} ${k === 'CLOSE' ? 'closerow' : ''} ${menu.sel === i ? 'sel' : ''}`} onClick={() => { menu.sel = i; f(); changed(); }}>
             <span>{k}</span><b>{v}</b>
           </div>
         ))}

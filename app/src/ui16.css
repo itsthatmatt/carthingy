@@ -328,3 +328,8 @@ canvas.px { image-rendering: pixelated; display: block; }
 .splash16 .spline { width: 360px; height: 4px; margin: 26px auto 0; background: #ffd34d; box-shadow: 0 4px 0 #7a5a00; }
 .splash16 .spby { margin-top: 30px; font-size: 34px; letter-spacing: 6px; color: #fff3c4; }
 .splash16 .spsub { margin-top: 16px; font-family: 'VT323', monospace; font-size: 22px; letter-spacing: 2px; color: #6e7494; }
+
+/* Settings: the grid must stay above the bottom 60 px (DeskThing's play bar zone). More than 15 rows: lower rows. */
+.setrow.three.tight { height: 44px; margin-bottom: 6px; }
+.setrow.closerow { border-color: #ff6a1f; }
+.setrow.closerow b { color: #ff9a5c !important; }
