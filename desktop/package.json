@@ -1,7 +1,7 @@
 {
   "name": "thingy-desktop",
   "productName": "Thingy",
-  "version": "0.15.1",
+  "version": "0.15.4",
   "private": true,
   "description": "Thingy as a desktop window for Windows and macOS",
   "author": "itsthatmatt",
