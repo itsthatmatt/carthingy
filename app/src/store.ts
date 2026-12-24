@@ -30,6 +30,7 @@ export const S = {
   room: (localStorage.getItem('thingy.room') || 'cozy') as string,       // room theme: cozy, dungeon, ship, cabin
   holiday: (localStorage.getItem('thingy.holiday') || 'auto') as string,   // auto (by date), off, or one holiday all the time
   pick: (!localStorage.getItem('thingy.avatar') && !/^#app-/.test(location.hash) || location.hash.includes('-setup') ? 'avatar' : '') as '' | 'avatar' | 'name',                              // a pick screen that is open now
+  pickBots: false,                                                 // the avatar screen shows the robot colors
   botName: (localStorage.getItem('thingy.botName') || 'THINGY') as string,   // the name the owner gave the avatar
   costume: '', costumeMode: (localStorage.getItem('thingy.costume') || 'random') as string, costumeUntil: 0, nextCostume: performance.now() + (3 + Math.random() * 4) * 60000,
   mailAt: 0,                                                      // time of the newest email alert (the scene starts the read-email animation)
@@ -264,7 +265,7 @@ export function stepAvatar(dir: number, save = true) { if (save && !S.setup) unl
 // The pick screens. First start: avatar, then its name. Later: from Settings, one screen at a time.
 export function pickAvatar(k: string) {
   if (!S.setup && k !== S.avatar) unlock('avatar');
-  setAvatar(k); S.pick = S.setup ? 'name' : ''; changed();
+  setAvatar(k); S.pickBots = false; S.pick = S.setup ? 'name' : ''; changed();
 }
 export const NAME_IDEAS = ['THINGY', 'BEEP', 'PIXEL', 'GIZMO', 'BOLT', 'NOODLE', 'BUTTONS', 'WAFFLE', 'SPROCKET', 'TOAST', 'PICKLE', 'ZAP', 'DOT', 'MOCHI', 'CLANK', 'BISCUIT'];
 export function nameKey(k: string) {
@@ -277,7 +278,7 @@ export function finishName() {
   S.botName = S.botName.trim() || 'THINGY'; localStorage.setItem('thingy.botName', S.botName);
   S.pick = ''; S.setup = false; changed();
 }
-export function openPick(p: 'avatar' | 'name') { S.pick = p; S.help = false; menu.sel = Math.max(0, AVATARS.findIndex(a => a[0] === S.avatar)); changed(); }
+export function openPick(p: 'avatar' | 'name') { S.pick = p; S.pickBots = false; S.help = false; menu.sel = Math.max(0, AVATARS.findIndex(a => a[0] === S.avatar) - 5); changed(); }   // tile 0 is the robot card, then the others
 /* ---------- costumes: now and then the avatar dresses up ---------- */
 export const COSTUMES: Record<string, [string, string]> = {
   wizard: ['WIZARD', 'Ten points to this desk.'], suit: ['BLACK SUIT', 'Nobody touches the dog. Or the stapler.'], shades: ['SHADES', 'I know debugging.'],

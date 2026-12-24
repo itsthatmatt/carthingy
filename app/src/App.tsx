@@ -222,17 +222,24 @@ function AvThumb({ k, i = 0 }: { k: string; i?: number }) {
 function AvatarPick() {
   const s = useStore();
   if (s.pick !== 'avatar') return null;
-  const per = 12, page = Math.floor(menu.sel / per), pages = Math.ceil(AVATARS.length / per);
-  menu.acts = AVATARS.map(a => () => pickAvatar(a[0])); if (menu.sel >= AVATARS.length) menu.sel = 0;
+  // The six robots are one card. A tap on it opens their colors. All the other avatars are on the same page.
+  const BOTS = AVATARS.slice(0, 6), REST = AVATARS.slice(6), bot = isBot(s.avatar);
+  const tiles: { key: string; thumb: string; label: string; cur: boolean; act: () => void }[] = s.pickBots
+    ? [...BOTS.map(a => ({ key: a[0], thumb: a[0], label: a[1], cur: s.avatar === a[0], act: () => pickAvatar(a[0]) })),
+       { key: 'back', thumb: '', label: '< BACK', cur: false, act: () => { S.pickBots = false; menu.sel = 0; changed(); } }]
+    : [{ key: 'robot', thumb: bot ? s.avatar : 'classic', label: 'ROBOT', cur: bot, act: () => { S.pickBots = true; menu.sel = Math.max(0, BOTS.findIndex(a => a[0] === s.avatar)); changed(); } },
+       ...REST.map(a => ({ key: a[0], thumb: a[0], label: a[1], cur: s.avatar === a[0], act: () => pickAvatar(a[0]) }))];
+  menu.acts = tiles.map(t => t.act); if (menu.sel >= tiles.length) menu.sel = 0;
   return (
     <div className="help pick16" onClick={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}>
-      <div className="label"><span>{s.setup ? 'PICK YOUR ASSISTANT' : 'AVATAR'}</span>
-        <span>{pages > 1 && <b className="pgbtn" onClick={() => { menu.sel = ((page + 1) % pages) * per; changed(); }}>MORE {page + 1}/{pages} &gt;</b>} TAP ONE · OR TURN THE KNOB AND PRESS</span></div>
-      <div className="avgrid">
-        {AVATARS.slice(page * per, page * per + per).map((a, i) => { const n = page * per + i; return (
-          <div key={a[0]} className={`avtile ${menu.sel === n ? 'sel' : ''} ${s.avatar === a[0] && !s.setup ? 'cur' : ''}`} onClick={() => { menu.sel = n; pickAvatar(a[0]); }}>
-            <AvThumb k={a[0]} i={i} /><span>{a[1]}</span>
-          </div>); })}
+      <div className="label"><span>{s.pickBots ? 'ROBOT: PICK A COLOR' : s.setup ? 'PICK YOUR ASSISTANT' : 'AVATAR'}</span><span>TAP ONE · OR TURN THE KNOB AND PRESS</span></div>
+      <div className={`avgrid ${s.pickBots ? '' : 'small'}`}>
+        {tiles.map((t, n) => (
+          <div key={t.key} className={`avtile ${menu.sel === n ? 'sel' : ''} ${t.cur && !s.setup ? 'cur' : ''}`} onClick={() => { menu.sel = n; t.act(); }}>
+            {t.thumb ? <AvThumb k={t.thumb} i={n} /> : <div className="avthumb avback">&lt;</div>}
+            <span>{t.label}</span>
+            {t.key === 'robot' && <i className="avdots">{['#5c6072', '#9a2027', '#1f8a7d', '#5d3a9c', '#e2e5ee', '#1c1c27'].map(c => <u key={c} style={{ background: c }} />)}</i>}
+          </div>))}
       </div>
     </div>
   );
@@ -530,7 +537,7 @@ export default function App() {
     const acth = location.hash.match(/-act-(\w+)/); if (acth) (S as any).actTest = acth[1];
     const holh = location.hash.match(/-hol-(\w+)/); if (holh) (S as any).holidayTest = holh[1];
     const cosh = location.hash.match(/-cos-(\w+)/); if (cosh) { S.costumeMode = cosh[1]; }
-    if (location.hash.includes('-pickav')) setTimeout(() => { S.pick = 'avatar'; changed(); }, 1900);
+    if (location.hash.includes('-pickav')) setTimeout(() => { S.pick = 'avatar'; S.pickBots = location.hash.includes('-pickbots'); changed(); }, 1900);
     if (location.hash.includes('-pickname')) setTimeout(() => { S.pick = 'name'; changed(); }, 1900);
     const rmh = location.hash.match(/-room-(\w+)/); if (rmh) S.room = rmh[1];
     if (location.hash.includes('-achlist')) setTimeout(() => { S.achList = true; changed(); }, 1900);
