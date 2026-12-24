@@ -6,7 +6,7 @@ import { APPS, CONTEXT } from './data';
 import { drawScene, wxNow, botPos, artBox, avatarThumb } from './scene';
 import { PixelUI } from './pixel';
 import { ACH_ORDER } from './achieve';
-import { S, useStore, changed, setTab, pushAlert, sourceInfo, pickAvatar, nameKey, finishName, openPick, costumeLabel, cycleCostume, costumeTick, cycleRoom, cycleHoliday, HOLIDAY_NAMES, achTick, achTotal, achHas, achText, factoryReset, timerAdjust, timerMode, timerToggle, timerTick, music, key, knob, press, setForeground, contextTick, usageTick, visibleAlerts, hm, thoughtTick, thoughtAction, showThought, onMedia, musicTick, cycleBits, toggleView, cycleTrain, TRAIN_NAMES, AVATARS, stepAvatar, menu, finishSetup, onLyrics, lyricNow, livePos, toggleSing, nudgeLyrics, bitsLabel, type Tab, onArt, nextArt, onPrefs } from './store';
+import { S, useStore, changed, setTab, pushAlert, sourceInfo, pickAvatar, nameKey, finishName, openPick, costumeLabel, isBot, cycleCostume, costumeTick, cycleRoom, cycleHoliday, HOLIDAY_NAMES, achTick, achTotal, achHas, achText, factoryReset, timerAdjust, timerMode, timerToggle, timerTick, music, key, knob, press, setForeground, contextTick, usageTick, visibleAlerts, hm, thoughtTick, thoughtAction, showThought, onMedia, musicTick, cycleBits, toggleView, cycleTrain, TRAIN_NAMES, AVATARS, stepAvatar, menu, finishSetup, onLyrics, lyricNow, livePos, toggleSing, nudgeLyrics, bitsLabel, type Tab, onArt, nextArt, onPrefs } from './store';
 import { pcDate, setPcClock } from './clock';
 
 const fmt = (sec: number) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
@@ -208,13 +208,13 @@ function Status() {
 
 /* Home card for the app in front: AI apps show their latest updates, work apps show time + a focus button */
 /* First run: pick your Thingy. The bot in the room changes as you step through the choices. */
-function AvThumb({ k }: { k: string }) {
+function AvThumb({ k, i = 0 }: { k: string; i?: number }) {
   const ref = useRef<HTMLCanvasElement>(null), bits = useStore().bits;
   useEffect(() => {
     let t: any, n = 0;
     const go = () => { const src = avatarThumb(k), cv = ref.current; if (!cv) return; if (!src) { if (n++ < 20) t = setTimeout(go, 200); return; }
       cv.width = src.width; cv.height = src.height; cv.getContext('2d')!.drawImage(src, 0, 0); };
-    go(); return () => clearTimeout(t);
+    t = setTimeout(go, i * 40); return () => clearTimeout(t);          // one picture at a time, so the screen does not freeze
   }, [k, bits]);
   return <canvas ref={ref} className="avthumb" />;
 }
@@ -227,11 +227,11 @@ function AvatarPick() {
   return (
     <div className="help pick16" onClick={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}>
       <div className="label"><span>{s.setup ? 'PICK YOUR ASSISTANT' : 'AVATAR'}</span>
-        <span>{pages > 1 && <b className="pgbtn" onClick={() => { menu.sel = ((page + 1) % pages) * per; changed(); }}>PAGE {page + 1} / {pages} &gt;</b>} TAP ONE · OR TURN THE KNOB AND PRESS</span></div>
+        <span>{pages > 1 && <b className="pgbtn" onClick={() => { menu.sel = ((page + 1) % pages) * per; changed(); }}>MORE {page + 1}/{pages} &gt;</b>} TAP ONE · OR TURN THE KNOB AND PRESS</span></div>
       <div className="avgrid">
         {AVATARS.slice(page * per, page * per + per).map((a, i) => { const n = page * per + i; return (
           <div key={a[0]} className={`avtile ${menu.sel === n ? 'sel' : ''} ${s.avatar === a[0] && !s.setup ? 'cur' : ''}`} onClick={() => { menu.sel = n; pickAvatar(a[0]); }}>
-            <AvThumb k={a[0]} /><span>{a[1]}</span>
+            <AvThumb k={a[0]} i={i} /><span>{a[1]}</span>
           </div>); })}
       </div>
     </div>
@@ -437,7 +437,7 @@ function Help() {
   const rows: [string, any, () => void][] = [
     ['AVATAR', (AVATARS.find(a => a[0] === s.avatar) || AVATARS[0])[1], () => openPick('avatar')],
     ['NAME', s.botName, () => openPick('name')],
-    ['COSTUME', costumeLabel(s.costumeMode), cycleCostume],
+    ['COSTUME', isBot(s.avatar) ? costumeLabel(s.costumeMode) : 'ROBOTS ONLY', () => { if (isBot(s.avatar)) cycleCostume(); }],
     ['PIXEL LOOK', bitsLabel(s.bits), cycleBits],
     ['VIEW', s.view === 'depth' ? 'RAISED' : 'FRONT', toggleView],
     ['ROOM', s.room.toUpperCase(), cycleRoom],
