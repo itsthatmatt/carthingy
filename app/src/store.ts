@@ -247,6 +247,17 @@ export const AVATARS: [string, string, string][] = [
   ['cat', 'CAT', 'An orange desk cat'],
   ['ghost', 'GHOST', 'A friendly little ghost that floats'],
   ['retro', 'RETRO', 'An old CRT monitor with a green screen face'],
+  ['star', 'NOVA', 'Star mage with a moon staff'],
+  ['blade', 'RIFT', 'Sky hero with a crystal sword'],
+  ['drake', 'WYRM', 'Dragon knight with a winged helmet'],
+  ['captain', 'CORAL', 'Pirate captain with a huge grin'],
+  ['shark', 'FINN', 'Shark deckhand with a bandana'],
+  ['waffle', 'SIR WAFFLE', 'Breakfast hero with a syrup cape'],
+  ['neon', 'PIXEL POP', 'Party helmet with a light-up face'],
+  ['soldier', 'SARGE', 'Field soldier with a helmet and headset'],
+  ['bush', 'MOSS', 'Sniper scout in a leaf suit'],
+  ['shield', 'BASTION', 'Masked operator with a clear shield'],
+  ['drone', 'PING', 'Gadget scout with a tiny drone'],
 ];
 export function setAvatar(k: string, save = true) { if (!AVATARS.some(a => a[0] === k)) return; S.avatar = k; if (save) localStorage.setItem('thingy.avatar', k); changed(); }
 export function stepAvatar(dir: number, save = true) { if (save && !S.setup) unlock('avatar'); const i = Math.max(0, AVATARS.findIndex(a => a[0] === S.avatar)); setAvatar(AVATARS[(i + dir + AVATARS.length) % AVATARS.length][0], save); }
@@ -278,8 +289,10 @@ export function cycleCostume() {
   S.costumeMode = COSTUME_MODES[(COSTUME_MODES.indexOf(S.costumeMode) + 1) % COSTUME_MODES.length]; localStorage.setItem('thingy.costume', S.costumeMode);
   S.costume = COSTUMES[S.costumeMode] ? S.costumeMode : ''; S.costumeUntil = 0; changed();
 }
+export const isBot = (k: string) => AVATARS.findIndex(a => a[0] === k) < 6;      // the six robots; only they can wear costumes
 export function costumeTick(now: number) {
   const m = S.costumeMode;
+  if (!isBot(S.avatar)) { S.costume = ''; return; }
   if (COSTUMES[m]) { S.costume = m; return; }
   if (m === 'off') { S.costume = ''; return; }
   if (S.costume && now > S.costumeUntil) { S.costume = ''; changed(); }

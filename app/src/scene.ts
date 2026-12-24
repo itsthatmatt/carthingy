@@ -3,6 +3,7 @@
 import { APPS } from './data';
 import { pcDate } from './clock';
 import { vibeOf } from './vibe';
+import { AV, avMood, drawAv } from './avatars';
 const root: any = {};
 /* Thingy 16-bit scene.
    Draws at 400x240 "game pixels" and scales 2x to the 800x480 screen.
@@ -480,7 +481,7 @@ const root: any = {};
         { pose: 'throw', ms: 1000, on: n => { const X = (onPanel ? 62 : 92) + M.x; M.ball = { x0: X + BW + 5, y0: DESK - BH + 8 - 16, t0: n, miss: Math.random() < 0.3 }; } },
         { pose: 'none', ms: 1500, on: n => { if (M.ball && M.ball.miss) S.surpriseUntil = n + 1400; else { S.celebrateUntil = n + 1400; M.swish = n; } } }],
       read: [{ pose: 'book', ms: 7000 }],
-      water: [{ go: 106 }, { pose: 'water', ms: 3500 }, { pose: 'none', ms: 600, on: n => { M.plantHappy = n; } }],
+      water: [{ go: avNow() ? 128 : 106 }, { pose: 'water', ms: 3500 }, { pose: 'none', ms: 600, on: n => { M.plantHappy = n; } }],
       lamp: [{ go: 178 }, { pose: 'press', ms: 700, on: n => { M.lampOn = !M.lampOn; M.click = n; } }, { pose: 'none', ms: 500 }],
       charge: [{ go: lo }, { pose: 'charge', ms: 8000 }],
       // a new email: an envelope flies in, Thingy catches it, opens it, reads the letter, and is happy
@@ -981,7 +982,7 @@ const root: any = {};
   function drawCtx() {
     const pose = M.pose, X = M.bx, Y = M.by, H = RAMP.slate;
     const chr = !!charNow(), low = chr ? (depthOn() ? 18 : 9) : 0;
-    const hand = (x, y) => { if (!chr) sball(x, y, 4, 4, H); };
+    const hand = (x, y) => { if (!chr || avNow()) sball(x, y, 4, 4, H); };
     if (M.phones && pose !== 'charge' && !charNow()) {            // headphones: band over the head, cups over the ears
       const ec = M.earCol || '#7bd88f';
       if (HI) { c.lineCap = 'round'; c.strokeStyle = RAMP.ink[1]; c.lineWidth = 3.4; c.beginPath(); c.moveTo(X - 3.5, Y + 20); c.bezierCurveTo(X - 4, Y - 16, X + BW + 4, Y - 16, X + BW + 3.5, Y + 20); c.stroke();
@@ -1024,7 +1025,7 @@ const root: any = {};
     const hand = (x, y) => sball(x, y, 4, 4, RAMP.slate);
     if (pose === 'mailhold' || pose === 'mail') { if (charNow()) mailHeld(pose, X + 38, Y + 12); else { mailHeld(pose, X, Y); hand(X + 6, Y + 57); hand(X + BW - 6, Y + 57); } }   // the characters have no hands: the letter stands at their right side, so it does not cover the face
     if (pose === 'book') {                                        // open book, a page turns now and then
-      const bxx = X + 8, byy = Y + 50;
+      const bxx = X + 8, byy = Y + 50 + (charNow() ? (depthOn() ? 12 : 5) : 0);
       R(bxx - 1, byy - 1, 46, 16, RAMP.red[0]); R(bxx, byy, 44, 14, RAMP.red[2]);
       R(bxx + 2, byy + 1, 19, 12, RAMP.cream[4]); R(bxx + 23, byy + 1, 19, 12, RAMP.cream[5]); R(bxx + 21, byy, 2, 14, RAMP.red[1]);
       for (let k = 0; k < 4; k++) { R(bxx + 4, byy + 3 + k * 3, 15, 1, RAMP.gray[2]); R(bxx + 25, byy + 3 + k * 3, 15, 1, RAMP.gray[2]); }
@@ -1032,14 +1033,14 @@ const root: any = {};
       hand(X + 6, byy + 7); hand(X + BW - 6, byy + 7);
     }
     if (pose === 'water') {                                       // blue watering can, water drops on the plant
-      const hx = X + BW + 26, hy = Y + 44 + 8;
+      const hx = X + BW + (avNow() ? 4 : 26), hy = Y + 44 + 8;
       sbox(hx - 4, hy - 4, 12, 9, RAMP.blue, { r: 1 }); R(hx + 7, hy - 6, 2, 2, RAMP.blue[3]); R(hx + 9, hy - 8, 2, 2, RAMP.blue[3]);
       R(hx - 2, hy - 7, 8, 1, RAMP.blue[1]);
       R(hx + 11, hy - 10, 4, 2, RAMP.blue[3]);
       for (let k = 0; k < 4; k++) { const dy = (T * 3 + k * 5) % 14; P(hx + 13 + (k % 2), hy - 8 + dy, '#8fd8ff'); }
     }
     if (pose === 'charge') {                                      // cable from the bot down to the wall outlet
-      const sx2 = X + BW + 2, sy2 = Y + 66, ex = 154, ey = 199 - outletLift();
+      const sx2 = X + BW + (avNow() ? -13 : 2), sy2 = Y + 66, ex = 154, ey = 199 - outletLift();
       for (let i = 0; i <= 40; i++) { const t = i / 40, x = Math.round(sx2 + (ex - sx2) * t), y = Math.round(sy2 + (ey - sy2) * t + Math.sin(t * Math.PI) * 14); P(x, y, RAMP.ink[1]); P(x, y + 1, RAMP.ink[0]); }
       R(sx2 - 1, sy2 - 2, 4, 5, RAMP.gray[3]); R(ex - 2, ey - 2, 4, 4, RAMP.gray[3]);
     }
@@ -1616,7 +1617,7 @@ const root: any = {};
     const hand = (x, y) => sball(x, y, 4, 4, RAMP.slate);
     if (pose === 'mailhold' || pose === 'mail') { if (charNow()) mailHeld(pose, X + 38, Y + 12); else { mailHeld(pose, X, Y); hand(X + 6, Y + 57); hand(X + BW - 6, Y + 57); } }   // the characters have no hands: the letter stands at their right side, so it does not cover the face
     if (pose === 'book') {
-      const bx = X + 8, by = Y + 50;
+      const bx = X + 8, by = Y + 50 + (charNow() ? (depthOn() ? 12 : 5) : 0);
       rf(bx - 1, by, 46, 15, 2, RAMP.red[2]);
       [[bx + 1, 1], [bx + 43, -1]].forEach(([px, d]) => { c.beginPath(); c.moveTo(bx + 22, by + 1); c.quadraticCurveTo(bx + 22 - d * 10, by - 1.5, px, by + 1); c.lineTo(px, by + 13.5); c.quadraticCurveTo(bx + 22 - d * 10, by + 11.5, bx + 22, by + 13.5); c.closePath(); c.fillStyle = vg(by, by + 14, [RAMP.cream[5], RAMP.cream[4]]); c.fill(); });
       ln(bx + 22, by + 1, bx + 22, by + 13.5, 0.6, RAMP.cream[1]);
@@ -1625,14 +1626,14 @@ const root: any = {};
       hand(X + 6, by + 7); hand(X + BW - 6, by + 7);
     }
     if (pose === 'water') {
-      const hx = X + BW + 26, hy = Y + 52;
+      const hx = X + BW + (avNow() ? 4 : 26), hy = Y + 52;
       c.beginPath(); c.arc(hx + 2, hy - 5, 4, Math.PI, 0); c.lineWidth = 1.2; c.strokeStyle = RAMP.blue[2]; c.stroke();
       rf(hx - 4, hy - 4, 12, 9, 2.5, hg(hx - 4, hx + 8, cyl('blue'))); c.lineWidth = OL(); c.strokeStyle = RAMP.blue[0]; rrect(hx - 4, hy - 4, 12, 9, 2.5); c.stroke();
       ln(hx + 7, hy - 1, hx + 13, hy - 8, 1.4, RAMP.blue[3]); ell(hx + 13.5, hy - 8.5, 1.8, 1, RAMP.blue[4], -0.6);
       for (let k = 0; k < 4; k++) { const dy = (T * 3 + k * 5) % 14; ell(hx + 13.5 + (k % 2), hy - 7 + dy, 0.5, 0.8, '#8fd8ff'); }
     }
     if (pose === 'charge') {
-      const sx2 = X + BW + 2, sy2 = Y + 66, ex = 154, ey = 199 - outletLift();
+      const sx2 = X + BW + (avNow() ? -13 : 2), sy2 = Y + 66, ex = 154, ey = 199 - outletLift();
       c.beginPath(); c.moveTo(sx2, sy2); c.bezierCurveTo(sx2 + 8, sy2 + 30, ex - 20, ey + 12, ex, ey); c.lineWidth = 1.3; c.lineCap = 'round'; c.strokeStyle = RAMP.ink[1]; c.stroke();
       rf(sx2 - 1.5, sy2 - 2, 4, 5, 1, RAMP.gray[3]); rf(ex - 2, ey - 2, 4, 4, 1, RAMP.gray[3]);
     }
@@ -1871,7 +1872,9 @@ const root: any = {};
       map: ['......A.......A.....', '.......A.....A......', '........A...A.......', 'GGGGGGGGGGGGGGGGGGGG', 'GSSSSSSSSSSSSSSSSGGG', 'GSSSSSSSSSSSSSSSSGRG', 'GSSSSSSSSSSSSSSSSGGG', 'GSSSSSSSSSSSSSSSSGYG',
             'GSSSSSSSSSSSSSSSSGGG', 'GSSSSSSSSSSSSSSSSGGG', 'GSSSSSSSSSSSSSSSSGGG', 'GGGGGGGGGGGGGGGGGGGG', '......GGGGGGGG......', '....GGGGGGGGGGGG....'] },
   };
+  Object.keys(AV).forEach(id => { CHARS[id] = { body: AV[id].hand, av: AV[id] }; });      // the anime and game avatars: see avatars.ts
   function charNow() { return CHARS[S && S.avatar] || null; }
+  function avNow() { const ch = charNow(); return ch && ch.av ? ch : null; }                // these have hands
   let TOPF = 0;                                         // 1 while the lighter top face of a character is drawn
   function charShapeHi(id, x, y, w, h) {                 // the smooth body, in the same box as the sprite
     const cx = x + w / 2, flat = HI === 64, lw = OL() * 1.6;
@@ -1928,7 +1931,34 @@ const root: any = {};
     }
     return (FINE[id] = out);
   }
+  function drawAvatar(ch, X, Y, mood, appColor) {
+    const dep = depthOn(), th = !!M.thumb, pose = th ? null : M.pose, bob = th ? 0 : (mood === 'music' || mood === 'happy') ? (T % 4 < 2 ? 0 : -2) : (T % 16 < 8 ? 0 : -1);
+    const onProp = pose === 'dj' || pose === 'code' || pose === 'game', base = Y + 72 + (dep ? (onProp ? 2 : 7) : (onProp ? -8 : 0));      // same place as the other characters
+    M.earCol = earColor(mood, appColor);
+    if (HI) ell(X + BW / 2, base - 0.5, 26, 3.4, 'rgba(0,0,0,.38)'); else if (dep) { R(X + 4, base - 2, 52, 3, RAMP.wood[1]); R(X + 9, base + 1, 42, 1, RAMP.wood[1]); }
+    let look = avMood(mood); if (!th && look === 'normal' && T % 40 < 2) look = 'calm';                          // blink
+    const cheer = M.reacting || pose === 'catch' || (mood === 'happy' && !pose);
+    const arms = th ? 'rest' : onProp || pose === 'book' ? 'none' : pose === 'water' || pose === 'press' ? 'left' : cheer ? 'cheer' : pose === 'aim' || pose === 'throw' || (M.waving && T % 4 < 2) ? 'up' : 'rest';
+    const y = base - 72 - (th ? 0 : M.hop) + bob;
+    drawAv(c, S.avatar, X, y, S.bits || 16, look, arms, th);
+    M.bx = X; M.by = Y; if (th) return;
+    if (M.phones && !ch.av.cans && pose !== 'charge') [X + 3, X + 48].forEach(px => { sbox(px, y + 27, 9, 16, RAMP.ink, { r: 2 }); R(px + 3, y + 30, 3, 10, M.earCol); });   // ear cups, light in the mood color
+    if (pose === 'aim') { if (HI) drawBallHi(X + 57, y + 34); else sball(X + 57, y + 34, 3, 3, RAMP.cream); }
+    if (arms === 'left') {                                // the right arm reaches for the watering can or the lamp switch
+      const hx = X + BW + (pose === 'press' ? 20 : 4), hy = y + (pose === 'press' ? 62 : 52), sl = ch.av.sleeve;
+      if (HI) { ln(X + 42, y + 54, hx, hy, 6, mix(sl, -0.7)); ln(X + 42, y + 54, hx, hy, 5, sl); } else for (let i = 0; i <= 20; i++) { const ax = Math.round(X + 42 + (hx - X - 42) * i / 20), ay = Math.round(y + 54 + (hy - y - 54) * i / 20); R(ax, ay - 3, 2, 1, mix(sl, -0.7)); R(ax, ay - 2, 2, 5, sl); R(ax, ay + 3, 2, 1, mix(sl, -0.7)); }
+      sball(hx, hy, 4, 4, RAMP.slate);
+    }
+    if (mood === 'surprised') { glyph('!', X + BW / 2 - 1, y - 24, RAMP.orange[0], 3); glyph('!', X + BW / 2 - 2, y - 25, RAMP.orange[3], 3); }
+    if (mood === 'sleep') { const z = T % 16; glyph('z', X + BW + 6, y + 6 - z / 2, '#8b8b9a'); glyph('z', X + BW + 13, y - 2 - z / 2, '#8b8b9a', 2); }
+    if (M.reacting) sparkles(X + BW / 2, y + 30, appColor, performance.now() - M.react);
+    if (pose === 'charge') {                              // a battery over the head fills up
+      const f = Math.min(1, 0.15 + (performance.now() - (M.act ? M.act.st : 0)) / 8000), bx = X + 18, by = y - 22;
+      R(bx, by, 24, 12, RAMP.ink[0]); R(bx + 24, by + 3, 2, 6, RAMP.ink[0]); R(bx + 1, by + 1, 22, 10, RAMP.cream[4]); R(bx + 2, by + 2, Math.round(20 * f), 8, f < 0.4 ? RAMP.orange[3] : RAMP.green[3]);
+    }
+  }
   function drawChar(ch, X, Y, mood, appColor) {
+    if (ch.av) return drawAvatar(ch, X, Y, mood, appColor);
     const id = S.avatar, CS = 3, w = ch.map[0].length * CS, h = ch.map.length * CS;
     const bob = (mood === 'music' || mood === 'happy') ? (T % 4 < 2 ? 0 : -2) : (T % 16 < 8 ? 0 : -1);
     const fl = ch.float ? Math.round(Math.sin(T / 6) * 2) - 5 : 0;
