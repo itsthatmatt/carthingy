@@ -927,7 +927,7 @@ const root: any = {};
     if (HI) return drawHeldHi();
     const pose = M.pose, X = M.bx, Y = M.by; if (!pose) return;
     const hand = (x, y) => sball(x, y, 4, 4, RAMP.slate);
-    if (pose === 'mailhold' || pose === 'mail') { const cy = charNow() ? 13 : 0; mailHeld(pose, X, Y + cy); hand(X + 6, Y + 57 + cy); hand(X + BW - 6, Y + 57 + cy); }   // lower for the characters, so the letter does not cover the face
+    if (pose === 'mailhold' || pose === 'mail') { if (charNow()) mailHeld(pose, X + 38, Y + 12); else { mailHeld(pose, X, Y); hand(X + 6, Y + 57); hand(X + BW - 6, Y + 57); } }   // the characters have no hands: the letter stands at their right side, so it does not cover the face
     if (pose === 'book') {                                        // open book, a page turns now and then
       const bxx = X + 8, byy = Y + 50;
       R(bxx - 1, byy - 1, 46, 16, RAMP.red[0]); R(bxx, byy, 44, 14, RAMP.red[2]);
@@ -1490,7 +1490,7 @@ const root: any = {};
   function drawHeldHi() {
     const pose = M.pose, X = M.bx, Y = M.by; if (!pose) return;
     const hand = (x, y) => sball(x, y, 4, 4, RAMP.slate);
-    if (pose === 'mailhold' || pose === 'mail') { const cy = charNow() ? 13 : 0; mailHeld(pose, X, Y + cy); hand(X + 6, Y + 57 + cy); hand(X + BW - 6, Y + 57 + cy); }   // lower for the characters, so the letter does not cover the face
+    if (pose === 'mailhold' || pose === 'mail') { if (charNow()) mailHeld(pose, X + 38, Y + 12); else { mailHeld(pose, X, Y); hand(X + 6, Y + 57); hand(X + BW - 6, Y + 57); } }   // the characters have no hands: the letter stands at their right side, so it does not cover the face
     if (pose === 'book') {
       const bx = X + 8, by = Y + 50;
       rf(bx - 1, by, 46, 15, 2, RAMP.red[2]);

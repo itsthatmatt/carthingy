@@ -17,7 +17,7 @@ let media: Media | null = null;
 let lastLyrics: any = null;
 let weather: Weather | null = null;
 let history: ThingyAlert[] = [];
-let zip = '10001';
+let zip = '';
 let stopWeatherLoop: (() => void) | null = null;
 let verse: { text: string; ref: string } | null = null, verseDay = '';
 
@@ -112,7 +112,7 @@ async function songLyrics(m: Media): Promise<{ lines: [number, string][]; how: s
 
 const start = async () => {
   const settings: AppSettings = {
-    zip: { id: 'zip', label: 'Weather ZIP code', description: 'US ZIP code for the window weather', type: SETTING_TYPES.STRING, value: '10001' },
+    zip: { id: 'zip', label: 'Weather ZIP code', description: 'US ZIP code for the window weather. Leave empty and Thingy finds your city by itself.', type: SETTING_TYPES.STRING, value: '' },
     name: { id: 'name', label: 'Your name', description: 'Thingy says hi to you by name. Leave empty for no name.', type: SETTING_TYPES.STRING, value: '' },
     alertsClaude: { id: 'alertsClaude', label: 'Alerts: Claude', description: 'Show Claude notifications', type: SETTING_TYPES.BOOLEAN, value: true },
     alertsChatgpt: { id: 'alertsChatgpt', label: 'Alerts: ChatGPT and Codex', description: 'Show ChatGPT and Codex notifications', type: SETTING_TYPES.BOOLEAN, value: true },
@@ -127,7 +127,7 @@ const start = async () => {
   };
   await DeskThing.initSettings(settings);
   const s = await DeskThing.getSettings();
-  if (s?.zip?.value) zip = String(s.zip.value);
+  if (s?.zip) zip = String(s.zip.value || '');
   readPrefs(s);
 
   startForeground(f => {
@@ -211,8 +211,8 @@ DeskThing.on('art' as any, () => { showArt(); });
 DeskThing.on('open' as any, (d: any) => openOnPc(String(d?.payload || '')));
 // New ZIP code in the DeskThing settings -> new weather.
 DeskThing.on(DESKTHING_EVENTS.SETTINGS, async (data: any) => {
-  const z = data?.payload?.zip?.value;
-  if (z && z !== zip) { zip = String(z); await refreshWeather(); }
+  const zs = data?.payload?.zip, z = String(zs?.value || '');
+  if (zs && z !== zip) { zip = z; await refreshWeather(); }
   readPrefs(data?.payload); sendPrefs();
 });
 DeskThing.on(DESKTHING_EVENTS.START, start);

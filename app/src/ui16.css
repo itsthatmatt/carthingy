@@ -274,3 +274,17 @@ canvas.px { image-rendering: pixelated; display: block; }
 .setfoot { clear: both; font-family: 'VT323', monospace; font-size: 14px; color: #6e7494; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .setbtn { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 44px; margin-left: -8px; }
 .look64 .setrow, .look4096 .setrow { border-radius: 12px; }
+
+/* ===================== ACHIEVEMENTS ===================== */
+.ach16 { position: absolute; z-index: 40; left: 150px; right: 150px; top: 54px; padding: 12px 18px 14px; text-align: center; cursor: pointer;
+  font-family: 'VT323', monospace; color: #fff3c4; background: #14110a;
+  box-shadow: 0 0 0 2px #14110a, 0 0 0 5px #ffd34d, 0 0 0 7px #7a5a00, 0 0 0 9px #14110a, 8px 8px 0 8px rgba(0,0,0,.4); animation: pop16 .3s steps(4); }
+.ach16 .achhead { font-family: 'Pixelify Sans', monospace; font-size: 18px; color: #ffd34d; letter-spacing: 1px; }
+.ach16 .achtitle { font-family: 'Pixelify Sans', monospace; font-size: 24px; line-height: 1.15; color: #fff; margin-top: 12px; }
+.ach16 .achline { font-size: 23px; line-height: 1.05; margin-top: 10px; color: #f2e6b8; }
+.ach16 .achrew { font-size: 20px; margin-top: 8px; color: #7be07b; }
+.achrow { float: left; width: 49%; height: 52px; margin: 0 1% 3px 0; padding: 2px 10px; box-sizing: border-box; overflow: hidden; border: 2px solid #2b2f4a; opacity: .55; }
+.achrow.got { border-color: #ffd34d; opacity: 1; }
+.achrow b { display: block; width: auto !important; font-size: 14px; font-weight: 400; color: #ffd34d !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.achrow span { display: block; font-family: 'VT323', monospace; font-size: 14px; line-height: 13px; color: #c9cde6; margin-top: 1px; height: 26px; overflow: hidden; }
+.bits32 .ach16, .bits64 .ach16, .bitshd .ach16 { border-radius: 14px; box-shadow: 0 0 0 2px #ffd34d, 0 0 0 4px #7a5a00, 0 12px 30px rgba(0,0,0,.6); }

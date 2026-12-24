@@ -5,7 +5,8 @@ import { DEVICE_CLIENT } from '@deskthing/types';
 import { APPS, CONTEXT } from './data';
 import { drawScene, wxNow, botPos, artBox } from './scene';
 import { PixelUI } from './pixel';
-import { S, useStore, changed, setTab, pushAlert, sourceInfo, timerAdjust, timerMode, timerToggle, timerTick, music, key, knob, press, setForeground, contextTick, usageTick, visibleAlerts, hm, thoughtTick, thoughtAction, showThought, onMedia, musicTick, cycleBits, toggleView, cycleTrain, TRAIN_NAMES, AVATARS, stepAvatar, menu, finishSetup, onLyrics, lyricNow, livePos, toggleSing, nudgeLyrics, bitsLabel, type Tab, onArt, nextArt, onPrefs } from './store';
+import { ACH_ORDER } from './achieve';
+import { S, useStore, changed, setTab, pushAlert, sourceInfo, achTick, achTotal, achHas, achText, factoryReset, timerAdjust, timerMode, timerToggle, timerTick, music, key, knob, press, setForeground, contextTick, usageTick, visibleAlerts, hm, thoughtTick, thoughtAction, showThought, onMedia, musicTick, cycleBits, toggleView, cycleTrain, TRAIN_NAMES, AVATARS, stepAvatar, menu, finishSetup, onLyrics, lyricNow, livePos, toggleSing, nudgeLyrics, bitsLabel, type Tab, onArt, nextArt, onPrefs } from './store';
 import { pcDate, setPcClock } from './clock';
 
 const fmt = (sec: number) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
@@ -155,7 +156,7 @@ function Scene() {
     const logic = setInterval(() => {
       { const ln = lyricNow(), lv = ln ? vibeOf(ln) : null; if (lv) { (S as any).lineVibe = lv; (S as any).lineVibeUntil = performance.now() + 7000; } }
       const now = performance.now();
-      timerTick(now); contextTick(now); thoughtTick(now); musicTick(now);
+      timerTick(now); contextTick(now); achTick(now); thoughtTick(now); musicTick(now);
       if (now - lastSec >= 1000) {
         lastSec = now;
         usageTick(now);
@@ -373,6 +374,32 @@ function ArtLabel() {
   return <div className="artlabel" style={{ left: b.lx * 2, top: b.ly * 2, width: b.lw * 2 }}>
     <b>{s.art.title}</b><span>{s.art.who}</span><i>{s.art.year}</i></div>;
 }
+let resetArm = false;
+/* The achievement banner: gold frame, top center, 8 seconds. */
+function AchBanner() {
+  const s = useStore(), a = s.ach; if (!a) return null;
+  return (
+    <div className="ach16" onClick={() => { S.achUntil = 0; }}>
+      <div className="achhead">ACHIEVEMENT UNLOCKED!</div>
+      <div className="achtitle">{a.title}</div>
+      <div className="achline">{a.line}</div>
+      <div className="achrew">REWARD: {a.reward}</div>
+    </div>
+  );
+}
+/* The list: what is unlocked, and ??? for the rest. A tap closes it. */
+function AchList() {
+  const s = useStore(); if (!s.achList) return null;
+  return (
+    <div className="help" onClick={e => { e.stopPropagation(); S.achList = false; changed(); }}>
+      <div className="label"><span>ACHIEVEMENTS {achTotal()}</span><span>TAP TO CLOSE</span></div>
+      <div className="setgrid">
+        {ACH_ORDER.map(id => { const got = achHas(id), a = achText(id); return (
+          <div key={id} className={`achrow ${got ? 'got' : ''}`}><b>{got ? a.title : '? ? ?'}</b><span>{got ? a.line : 'Locked. Do something.'}</span></div>); })}
+      </div>
+    </div>
+  );
+}
 function Help() {
   const s = useStore(); if (!s.help) return null;
   const m = s.music, hasLyrics = !!(m && s.lyrics && s.lyrics.title === m.title && s.lyrics.lines.length);
@@ -385,16 +412,17 @@ function Help() {
     ['SING-ALONG', s.singAlong ? 'ON' : 'OFF', toggleSing],
     ['TOY TRAIN', TRAIN_NAMES[s.train], cycleTrain],
     ['WALL PICTURE', 'NEXT', nextArt],
+    ['ACHIEVEMENTS', achTotal(), () => { S.achList = true; S.help = false; }],
   ];
   if (hasLyrics) rows.push(['LYRICS LATER', (s.lyricOffset >= 0 ? '+' : '') + (s.lyricOffset / 1000).toFixed(1) + 's', () => nudgeLyrics(500)], ['LYRICS SOONER', '-0.5s', () => nudgeLyrics(-500)]);
-  rows.push(['RELOAD THINGY', 'RELOAD', () => location.reload()], ['CLOSE', 'X', close]);
+  rows.push(['RELOAD THINGY', 'RELOAD', () => location.reload()], ['NEW OWNER', resetArm ? 'SURE? TAP AGAIN' : 'RESET', () => { if (resetArm) factoryReset(); else { resetArm = true; setTimeout(() => { resetArm = false; changed(); }, 4000); } }], ['CLOSE', 'X', close]);
   menu.acts = rows.map(r => r[2]); if (menu.sel >= rows.length) menu.sel = 0;
   return (
     <div className="help" onClick={e => e.stopPropagation()}>
       <div className="label"><span>SETTINGS</span><span>TAP A ROW · OR TURN THE KNOB AND PRESS</span></div>
       <div className="setgrid">
         {rows.map(([k, v, f], i) => (
-          <div key={k} className={`setrow ${menu.sel === i ? 'sel' : ''}`} onClick={() => { menu.sel = i; f(); changed(); }}>
+          <div key={k} style={rows.length > 10 ? { height: 46, marginBottom: 6 } : undefined} className={`setrow ${menu.sel === i ? 'sel' : ''}`} onClick={() => { menu.sel = i; f(); changed(); }}>
             <span>{k}</span><b>{v}</b>
           </div>
         ))}
@@ -468,6 +496,7 @@ export default function App() {
     if (location.hash.includes('-mail')) setTimeout(() => pushAlert({ id: 'test-mail', src: 'gmail', title: 'Alex Kim', body: 'Re: Friday plans: sounds good to me', time: 'now' } as any), Number((location.hash.match(/-mailat(\d+)/) || [0, 2500])[1]));
     const acth = location.hash.match(/-act-(\w+)/); if (acth) (S as any).actTest = acth[1];
     const holh = location.hash.match(/-hol-(\w+)/); if (holh) (S as any).holidayTest = holh[1];
+    if (location.hash.includes('-achlist')) setTimeout(() => { S.achList = true; changed(); }, 1900);
     if (location.hash.includes('-menu')) setTimeout(() => { S.help = true; changed(); }, 1900);
     const ah = location.hash.match(/-art(pop)?/); if (ah) setTimeout(() => { const im = new Image(); im.onload = () => { const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; cv.getContext('2d')!.drawImage(im, 0, 0); onArt({ title: 'Test Painting', who: 'Test', year: '1889', kind: ah[1] ? 'pop' : 'painting', data: cv.toDataURL() }); }; im.src = 'test-art.png'; }, 800);
     window.addEventListener('keydown', onKey);
@@ -492,6 +521,8 @@ export default function App() {
         <ArtLabel />
         <Toast />
         <Help />
+        <AchList />
+        <AchBanner />
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { ACH, ACH_ORDER } from './achieve';
 import { vibeOf } from './vibe';
 // One mutable store for the whole app. The scene reads it every frame;
 // React components re-render from it with useStore().
@@ -5,7 +6,7 @@ import { useEffect, useReducer } from 'react';
 import { DeskThing } from '@deskthing/client';
 import { ALERT_SRC, CONTEXT } from './data';
 import { makeThought, type Thought } from './thoughts';
-import { pcDate } from './clock';
+import { pcDate, pcSynced } from './clock';
 
 export type Alert = { id: string; src: string; title: string; body: string; time: string; held: boolean; read: boolean };
 export type Tab = 'home' | 'focus' | 'alerts' | 'music';
@@ -25,6 +26,7 @@ export const S = {
   vid: { r: 0, g: 0, b: 0, motion: 0, cut: 0, at: 0 },             // main color and change of the mirrored video
   train: Math.max(0, Math.min(3, Number(localStorage.getItem('thingy.train') ?? 2) || 0)),   // toy train speed: 0 off, 1 slow, 2 medium, 3 fast
   trainVisible: 0,                                                // the scene sets this while the train is on the screen
+  ach: null as null | { id: string; title: string; line: string; reward: string }, achUntil: 0, achList: false,   // the achievement banner on the screen now, and the list screen
   mailAt: 0,                                                      // time of the newest email alert (the scene starts the read-email animation)
   lineVibe: null as any, lineVibeUntil: 0,                        // a vibe from the lyric line that plays now
   pcMedia: false, musicAuto: false, pausedSince: 0,
@@ -92,6 +94,7 @@ export function pushAlert(a: Omit<Alert, 'held' | 'read'> & { read?: boolean }, 
   S.alerts.unshift(alert); S.alerts = S.alerts.slice(0, 50);
   if (!held && !quiet) {
     S.toast = alert; S.toastUntil = performance.now() + 4000;
+    unlock(isMail(alert) ? 'mail' : 'alert');
     if (isMail(alert)) S.mailAt = performance.now();                  // an email: Thingy catches an envelope and reads the letter
     else S.surpriseUntil = performance.now() + 1500;
   }
@@ -111,7 +114,7 @@ export function timerReset() { const T = S.timer; T.running = false; T.left = T.
 function timerDone() {
   const T = S.timer; T.running = false;
   if (T.mode === 'focus') {
-    S.today.min += T.len.focus; S.today.sessions++; localStorage.setItem('thingy.today', JSON.stringify(S.today));
+    S.today.min += T.len.focus; S.today.sessions++; unlock('focus'); if (count('focus') >= 5) unlock('focus5'); localStorage.setItem('thingy.today', JSON.stringify(S.today));
     S.alerts.forEach(a => { a.held = false; });
     T.mode = 'break';
   } else T.mode = 'focus';
@@ -137,6 +140,7 @@ export function onMedia(m: any) {
   const prev = S.music, art = m.art || (prev && prev.title === m.title ? prev.art : null);
   if (!m.title) { S.music = null; changed(); return; }
   if (m.playing && (!prev || prev.title !== m.title)) {                   // a new song: a line about its title, if a word in it has a vibe
+    unlock('song'); if (count('song') >= 10) unlock('songs10');
     const v = vibeOf(m.title);
     if (v) { S.thought = { kind: 'fun', text: v.say } as any; S.thoughtUntil = performance.now() + 9000; }
   }
@@ -238,12 +242,45 @@ export const AVATARS: [string, string, string][] = [
   ['retro', 'RETRO', 'An old CRT monitor with a green screen face'],
 ];
 export function setAvatar(k: string, save = true) { if (!AVATARS.some(a => a[0] === k)) return; S.avatar = k; if (save) localStorage.setItem('thingy.avatar', k); changed(); }
-export function stepAvatar(dir: number, save = true) { const i = Math.max(0, AVATARS.findIndex(a => a[0] === S.avatar)); setAvatar(AVATARS[(i + dir + AVATARS.length) % AVATARS.length][0], save); }
+export function stepAvatar(dir: number, save = true) { if (save && !S.setup) unlock('avatar'); const i = Math.max(0, AVATARS.findIndex(a => a[0] === S.avatar)); setAvatar(AVATARS[(i + dir + AVATARS.length) % AVATARS.length][0], save); }
 export function finishSetup() { localStorage.setItem('thingy.avatar', S.avatar); S.setup = false; changed(); }
+
+/* ---------- achievements (game announcer style) ---------- */
+const achGot: Record<string, number> = JSON.parse(localStorage.getItem('thingy.ach') || '{}');       // id -> time it was unlocked
+const achCount: Record<string, number> = JSON.parse(localStorage.getItem('thingy.achCount') || '{}');
+const achQueue: string[] = [];
+const count = (k: string) => { achCount[k] = (achCount[k] || 0) + 1; localStorage.setItem('thingy.achCount', JSON.stringify(achCount)); return achCount[k]; };
+export const achHas = (id: string) => !!achGot[id];
+export const achTotal = () => ACH_ORDER.filter(achHas).length + ' / ' + ACH_ORDER.length;
+export function unlock(id: string) {
+  if (achGot[id] || !ACH[id] || achQueue.includes(id)) return;
+  if (/^#app-/.test(location.hash) && !location.hash.includes('-ach')) return;      // test pictures stay clean
+  achQueue.push(id);
+}
+export const achText = (id: string) => { const a = ACH[id], n = (S.owner || 'human').toUpperCase(); return { id, title: a[0], line: a[1].replace('{N}', n), reward: a[2] }; };
+// One banner at a time, 8 s each. The first one waits for the pick screen to close, and "hello" always goes first.
+export function achTick(now: number) {
+  if (S.ach && now > S.achUntil) { S.ach = null; S.achUntil = now + 1500; changed(); }
+  if (S.setup || S.ach || now < S.achUntil) return;
+  if (!achGot.hello && !achQueue.includes('hello')) unlock('hello');
+  const d = pcDate();                                                // the PC's clock: the Car Thing has no clock of its own
+  if (pcSynced()) { if (d.getMonth() === 11 && d.getDate() === 25) unlock('xmas'); if (d.getHours() < 4) unlock('night'); }
+  if (!achQueue.length) return;
+  achQueue.sort((a, b) => (a === 'hello' ? -1 : b === 'hello' ? 1 : 0));
+  const id = achQueue.shift()!;
+  achGot[id] = Date.now(); localStorage.setItem('thingy.ach', JSON.stringify(achGot));
+  S.ach = achText(id); S.achUntil = now + 8000; S.celebrateUntil = now + 2500; changed();
+}
+// For a gift: forget all picks and achievements, so the next start is the first start.
+export function factoryReset() {
+  Object.keys(localStorage).filter(k => k.indexOf('thingy.') === 0).forEach(k => localStorage.removeItem(k));
+  location.reload();
+}
+
 export function onPrefs(p: any) {
   if (p?.avatar && p.avatar !== 'device') { setAvatar(String(p.avatar)); S.setup = false; }     // a pick in the DeskThing app wins
   S.owner = String(p?.name || ''); S.verses = p?.verses !== false;
-  if (S.owner && !S.greeted) { S.greeted = true; S.thought = { kind: 'fun', text: `Hi, ${S.owner}! I am Thingy.` } as any; S.thoughtUntil = performance.now() + 9000; changed(); }
+  if (S.owner && !S.greeted) { S.greeted = true; if (achHas('hello') && !S.ach) { S.thought = { kind: 'fun', text: `Hi, ${S.owner}! I am Thingy.` } as any; S.thoughtUntil = performance.now() + 9000; } changed(); }
 }
 export function showThought() {
   const t = makeThought(S.app, S.verse, S.owner, S.verses);
@@ -259,12 +296,12 @@ export function thoughtAction() {
 /* ---------- 8 / 16 / 32-bit look ---------- */
 export function cycleBits() {
   const order = [8, 16, 32, 64, 4096]; S.bits = order[(order.indexOf(S.bits) + 1) % order.length] as any;
-  localStorage.setItem('thingy.bits', String(S.bits)); changed();
+  localStorage.setItem('thingy.bits', String(S.bits)); unlock('look'); changed();
 }
 
 export const TRAIN_NAMES = ['OFF', 'SLOW', 'MEDIUM', 'FAST'];
 export function setTrain(n: number) {
-  S.train = Math.max(0, Math.min(3, n)); localStorage.setItem('thingy.train', String(S.train));
+  S.train = Math.max(0, Math.min(3, n)); localStorage.setItem('thingy.train', String(S.train)); unlock('train');
   S.thought = { kind: 'fun', text: 'Train speed: ' + TRAIN_NAMES[S.train] } as any; S.thoughtUntil = performance.now() + 2500; changed();
 }
 export const cycleTrain = () => setTrain((S.train + 1) % 4);

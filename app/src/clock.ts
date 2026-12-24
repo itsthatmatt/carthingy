@@ -11,3 +11,4 @@ export function pcDate(): Date {
   const shift = pcTz === null ? 0 : (devTz - pcTz) * 60000;
   return new Date(Date.now() + skew + shift);
 }
+export const pcSynced = () => pcTz !== null;
