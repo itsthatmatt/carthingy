@@ -410,6 +410,20 @@ function ArtLabel() {
   return <div className="artlabel" style={{ left: b.lx * 2, top: b.ly * 2, width: b.lw * 2 }}>
     <b>{s.art.title}</b><span>{s.art.who}</span><i>{s.art.year}</i></div>;
 }
+/* Start screen: the name and who made it. 3.5 seconds on each start, a tap closes it. */
+function Splash() {
+  const H = location.hash, [on, setOn] = useState(!/^#app-/.test(H) || H.includes('-splash'));
+  useEffect(() => { if (!on || H.includes('-splash')) return; const t = setTimeout(() => setOn(false), 3500); return () => clearTimeout(t); }, []);
+  if (!on) return null;
+  return (
+    <div className="splash16" onClick={e => { e.stopPropagation(); setOn(false); }} onMouseDown={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}>
+      <div className="splogo">THINGY<sup>TM</sup></div>
+      <div className="spline" />
+      <div className="spby">MADE BY MATT</div>
+      <div className="spsub">A SMALL ROBOT FOR YOUR DESK</div>
+    </div>
+  );
+}
 let resetArm = false;
 /* The achievement banner: gold frame, top center, 8 seconds. */
 function AchBanner() {
@@ -568,6 +582,7 @@ export default function App() {
         <Help />
         <AchList />
         <AchBanner />
+        <Splash />
       </div>
     </div>
   );
