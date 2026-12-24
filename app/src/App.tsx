@@ -6,7 +6,7 @@ import { APPS, CONTEXT } from './data';
 import { drawScene, wxNow, botPos, artBox, avatarThumb } from './scene';
 import { PixelUI } from './pixel';
 import { ACH_ORDER } from './achieve';
-import { S, useStore, changed, setTab, pushAlert, sourceInfo, pickAvatar, nameKey, finishName, openPick, costumeLabel, cycleCostume, costumeTick, cycleRoom, cycleHoliday, HOLIDAY_NAMES, achTick, achTotal, achHas, achText, factoryReset, timerAdjust, timerMode, timerToggle, timerTick, music, key, knob, press, setForeground, contextTick, usageTick, visibleAlerts, hm, thoughtTick, thoughtAction, showThought, onMedia, musicTick, cycleBits, toggleView, cycleTrain, TRAIN_NAMES, AVATARS, stepAvatar, menu, finishSetup, onLyrics, lyricNow, livePos, toggleSing, nudgeLyrics, bitsLabel, type Tab, onArt, nextArt, onPrefs } from './store';
+import { S, useStore, changed, setTab, pushAlert, sourceInfo, pickAvatar, nameKey, finishName, openPick, costumeLabel, isBot, cycleCostume, costumeTick, cycleRoom, cycleHoliday, HOLIDAY_NAMES, achTick, achTotal, achHas, achText, factoryReset, timerAdjust, timerMode, timerToggle, timerTick, music, key, knob, press, setForeground, contextTick, usageTick, visibleAlerts, hm, thoughtTick, thoughtAction, showThought, onMedia, musicTick, cycleBits, toggleView, cycleTrain, TRAIN_NAMES, AVATARS, stepAvatar, menu, finishSetup, onLyrics, lyricNow, livePos, toggleSing, nudgeLyrics, bitsLabel, type Tab, onArt, nextArt, onPrefs } from './store';
 import { pcDate, setPcClock } from './clock';
 
 const fmt = (sec: number) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
@@ -208,13 +208,13 @@ function Status() {
 
 /* Home card for the app in front: AI apps show their latest updates, work apps show time + a focus button */
 /* First run: pick your Thingy. The bot in the room changes as you step through the choices. */
-function AvThumb({ k }: { k: string }) {
+function AvThumb({ k, i = 0 }: { k: string; i?: number }) {
   const ref = useRef<HTMLCanvasElement>(null), bits = useStore().bits;
   useEffect(() => {
     let t: any, n = 0;
     const go = () => { const src = avatarThumb(k), cv = ref.current; if (!cv) return; if (!src) { if (n++ < 20) t = setTimeout(go, 200); return; }
       cv.width = src.width; cv.height = src.height; cv.getContext('2d')!.drawImage(src, 0, 0); };
-    go(); return () => clearTimeout(t);
+    t = setTimeout(go, i * 40); return () => clearTimeout(t);          // one picture at a time, so the screen does not freeze
   }, [k, bits]);
   return <canvas ref={ref} className="avthumb" />;
 }
@@ -222,17 +222,24 @@ function AvThumb({ k }: { k: string }) {
 function AvatarPick() {
   const s = useStore();
   if (s.pick !== 'avatar') return null;
-  const per = 12, page = Math.floor(menu.sel / per), pages = Math.ceil(AVATARS.length / per);
-  menu.acts = AVATARS.map(a => () => pickAvatar(a[0])); if (menu.sel >= AVATARS.length) menu.sel = 0;
+  // The six robots are one card. A tap on it opens their colors. All the other avatars are on the same page.
+  const BOTS = AVATARS.slice(0, 6), REST = AVATARS.slice(6), bot = isBot(s.avatar);
+  const tiles: { key: string; thumb: string; label: string; cur: boolean; act: () => void }[] = s.pickBots
+    ? [...BOTS.map(a => ({ key: a[0], thumb: a[0], label: a[1], cur: s.avatar === a[0], act: () => pickAvatar(a[0]) })),
+       { key: 'back', thumb: '', label: '< BACK', cur: false, act: () => { S.pickBots = false; menu.sel = 0; changed(); } }]
+    : [{ key: 'robot', thumb: bot ? s.avatar : 'classic', label: 'ROBOT', cur: bot, act: () => { S.pickBots = true; menu.sel = Math.max(0, BOTS.findIndex(a => a[0] === s.avatar)); changed(); } },
+       ...REST.map(a => ({ key: a[0], thumb: a[0], label: a[1], cur: s.avatar === a[0], act: () => pickAvatar(a[0]) }))];
+  menu.acts = tiles.map(t => t.act); if (menu.sel >= tiles.length) menu.sel = 0;
   return (
     <div className="help pick16" onClick={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}>
-      <div className="label"><span>{s.setup ? 'PICK YOUR ASSISTANT' : 'AVATAR'}</span>
-        <span>{pages > 1 && <b className="pgbtn" onClick={() => { menu.sel = ((page + 1) % pages) * per; changed(); }}>PAGE {page + 1} / {pages} &gt;</b>} TAP ONE · OR TURN THE KNOB AND PRESS</span></div>
-      <div className="avgrid">
-        {AVATARS.slice(page * per, page * per + per).map((a, i) => { const n = page * per + i; return (
-          <div key={a[0]} className={`avtile ${menu.sel === n ? 'sel' : ''} ${s.avatar === a[0] && !s.setup ? 'cur' : ''}`} onClick={() => { menu.sel = n; pickAvatar(a[0]); }}>
-            <AvThumb k={a[0]} /><span>{a[1]}</span>
-          </div>); })}
+      <div className="label"><span>{s.pickBots ? 'ROBOT: PICK A COLOR' : s.setup ? 'PICK YOUR ASSISTANT' : 'AVATAR'}</span><span>TAP ONE · OR TURN THE KNOB AND PRESS</span></div>
+      <div className={`avgrid ${s.pickBots ? '' : 'small'}`}>
+        {tiles.map((t, n) => (
+          <div key={t.key} className={`avtile ${menu.sel === n ? 'sel' : ''} ${t.cur && !s.setup ? 'cur' : ''}`} onClick={() => { menu.sel = n; t.act(); }}>
+            {t.thumb ? <AvThumb k={t.thumb} i={n} /> : <div className="avthumb avback">&lt;</div>}
+            <span>{t.label}</span>
+            {t.key === 'robot' && <i className="avdots">{['#5c6072', '#9a2027', '#1f8a7d', '#5d3a9c', '#e2e5ee', '#1c1c27'].map(c => <u key={c} style={{ background: c }} />)}</i>}
+          </div>))}
       </div>
     </div>
   );
@@ -403,6 +410,20 @@ function ArtLabel() {
   return <div className="artlabel" style={{ left: b.lx * 2, top: b.ly * 2, width: b.lw * 2 }}>
     <b>{s.art.title}</b><span>{s.art.who}</span><i>{s.art.year}</i></div>;
 }
+/* Start screen: the name and who made it. 3.5 seconds on each start, a tap closes it. */
+function Splash() {
+  const H = location.hash, [on, setOn] = useState(!/^#app-/.test(H) || H.includes('-splash'));
+  useEffect(() => { if (!on || H.includes('-splash')) return; const t = setTimeout(() => setOn(false), 3500); return () => clearTimeout(t); }, []);
+  if (!on) return null;
+  return (
+    <div className="splash16" onClick={e => { e.stopPropagation(); setOn(false); }} onMouseDown={e => e.stopPropagation()} onTouchStart={e => e.stopPropagation()}>
+      <div className="splogo">THINGY<sup>TM</sup></div>
+      <div className="spline" />
+      <div className="spby">MADE BY MATT</div>
+      <div className="spsub">A SMALL ROBOT FOR YOUR DESK</div>
+    </div>
+  );
+}
 let resetArm = false;
 /* The achievement banner: gold frame, top center, 8 seconds. */
 function AchBanner() {
@@ -435,9 +456,10 @@ function Help() {
   const close = () => { S.help = false; changed(); };
   // One row = name, value, and what a tap (or a knob press) does. The whole row is the button.
   const rows: [string, any, () => void][] = [
+    ['CLOSE', 'X', close],                                   // first, at the top: DeskThing keeps the bottom edge of the screen for its play bar
     ['AVATAR', (AVATARS.find(a => a[0] === s.avatar) || AVATARS[0])[1], () => openPick('avatar')],
     ['NAME', s.botName, () => openPick('name')],
-    ['COSTUME', costumeLabel(s.costumeMode), cycleCostume],
+    ['COSTUME', isBot(s.avatar) ? costumeLabel(s.costumeMode) : 'ROBOTS ONLY', () => { if (isBot(s.avatar)) cycleCostume(); }],
     ['PIXEL LOOK', bitsLabel(s.bits), cycleBits],
     ['VIEW', s.view === 'depth' ? 'RAISED' : 'FRONT', toggleView],
     ['ROOM', s.room.toUpperCase(), cycleRoom],
@@ -448,14 +470,14 @@ function Help() {
     ['ACHIEVEMENTS', achTotal(), () => { S.achList = true; S.help = false; }],
   ];
   if (hasLyrics) rows.push(['LYRICS LATER', (s.lyricOffset >= 0 ? '+' : '') + (s.lyricOffset / 1000).toFixed(1) + 's', () => nudgeLyrics(500)], ['LYRICS SOONER', '-0.5s', () => nudgeLyrics(-500)]);
-  rows.push(['RELOAD THINGY', 'RELOAD', () => location.reload()], ['NEW OWNER', resetArm ? 'SURE? TAP AGAIN' : 'RESET', () => { if (resetArm) factoryReset(); else { resetArm = true; setTimeout(() => { resetArm = false; changed(); }, 4000); } }], ['CLOSE', 'X', close]);
+  rows.push(['RELOAD THINGY', 'RELOAD', () => location.reload()], ['NEW OWNER', resetArm ? 'SURE? TAP AGAIN' : 'RESET', () => { if (resetArm) factoryReset(); else { resetArm = true; setTimeout(() => { resetArm = false; changed(); }, 4000); } }]);
   menu.acts = rows.map(r => r[2]); if (menu.sel >= rows.length) menu.sel = 0;
   return (
     <div className="help" onClick={e => e.stopPropagation()}>
       <div className="label"><span>SETTINGS</span><span>TAP A ROW · OR TURN THE KNOB AND PRESS</span></div>
       <div className="setgrid">
         {rows.map(([k, v, f], i) => (
-          <div key={k} className={`setrow ${rows.length > 10 ? 'three' : ''} ${menu.sel === i ? 'sel' : ''}`} onClick={() => { menu.sel = i; f(); changed(); }}>
+          <div key={k} className={`setrow ${rows.length > 10 ? 'three' : ''} ${rows.length > 15 ? 'tight' : ''} ${k === 'CLOSE' ? 'closerow' : ''} ${menu.sel === i ? 'sel' : ''}`} onClick={() => { menu.sel = i; f(); changed(); }}>
             <span>{k}</span><b>{v}</b>
           </div>
         ))}
@@ -530,7 +552,7 @@ export default function App() {
     const acth = location.hash.match(/-act-(\w+)/); if (acth) (S as any).actTest = acth[1];
     const holh = location.hash.match(/-hol-(\w+)/); if (holh) (S as any).holidayTest = holh[1];
     const cosh = location.hash.match(/-cos-(\w+)/); if (cosh) { S.costumeMode = cosh[1]; }
-    if (location.hash.includes('-pickav')) setTimeout(() => { S.pick = 'avatar'; changed(); }, 1900);
+    if (location.hash.includes('-pickav')) setTimeout(() => { S.pick = 'avatar'; S.pickBots = location.hash.includes('-pickbots'); changed(); }, 1900);
     if (location.hash.includes('-pickname')) setTimeout(() => { S.pick = 'name'; changed(); }, 1900);
     const rmh = location.hash.match(/-room-(\w+)/); if (rmh) S.room = rmh[1];
     if (location.hash.includes('-achlist')) setTimeout(() => { S.achList = true; changed(); }, 1900);
@@ -561,6 +583,7 @@ export default function App() {
         <Help />
         <AchList />
         <AchBanner />
+        <Splash />
       </div>
     </div>
   );

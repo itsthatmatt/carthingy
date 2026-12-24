@@ -311,3 +311,25 @@ canvas.px { image-rendering: pixelated; display: block; }
 .kb:active { background: #ff6a1f; color: #000; }
 .kb.wide { width: 19.6%; font-size: 18px; }
 .kb.wide.go { width: 39.6%; background: #ff6a1f; color: #1a0d04; border-color: #ffd0ad; display: block !important; padding: 0 !important; }
+
+/* avatar grid with many avatars: 6 x 3 small tiles. The robot card has color dots. */
+.avgrid.small .avtile { height: 104px; margin-bottom: 6px; position: relative; }
+.avgrid.small .avthumb { width: 65px; height: 78px; margin-top: 3px; }
+.avgrid.small .avtile span { font-size: 12px; margin-top: 0; white-space: nowrap; }
+.avtile { position: relative; }
+.avdots { position: absolute; right: 4px; top: 4px; width: 10px; font-style: normal; }
+.avdots u { display: block; width: 8px; height: 8px; margin-bottom: 3px; border: 1px solid #0b0d16; text-decoration: none; }
+.avback { display: inline-block; line-height: 120px; font-size: 48px; color: #9da2bd; }
+
+/* ===================== START SCREEN ===================== */
+.splash16 { position: absolute; z-index: 60; left: 0; top: 0; width: 800px; height: 480px; background: #0b0d16; text-align: center; font-family: 'Pixelify Sans', monospace; }
+.splash16 .splogo { margin-top: 128px; font-size: 96px; line-height: 1; font-weight: 600; letter-spacing: 6px; color: #ff6a1f; text-shadow: 5px 5px 0 #7a2a05; }
+.splash16 .splogo sup { font-size: 20px; letter-spacing: 1px; color: #ffd0ad; text-shadow: none; vertical-align: top; position: relative; top: 8px; }
+.splash16 .spline { width: 360px; height: 4px; margin: 26px auto 0; background: #ffd34d; box-shadow: 0 4px 0 #7a5a00; }
+.splash16 .spby { margin-top: 30px; font-size: 34px; letter-spacing: 6px; color: #fff3c4; }
+.splash16 .spsub { margin-top: 16px; font-family: 'VT323', monospace; font-size: 22px; letter-spacing: 2px; color: #6e7494; }
+
+/* Settings: the grid must stay above the bottom 60 px (DeskThing's play bar zone). More than 15 rows: lower rows. */
+.setrow.three.tight { height: 44px; margin-bottom: 6px; }
+.setrow.closerow { border-color: #ff6a1f; }
+.setrow.closerow b { color: #ff9a5c !important; }

@@ -122,7 +122,9 @@ const start = async () => {
     avatar: { id: 'avatar', label: 'Avatar', description: 'Which Thingy to show. "Pick on the device" lets the owner choose on the first start.', type: SETTING_TYPES.SELECT, value: 'device', options: [
       { label: 'Pick on the device', value: 'device' }, { label: 'Classic (slate, green screen)', value: 'classic' }, { label: 'Cherry (red, antenna)', value: 'cherry' }, { label: 'Mint (teal, cat ears)', value: 'mint' },
       { label: 'Grape (purple, crown)', value: 'grape' }, { label: 'Snow (white, antenna)', value: 'snow' }, { label: 'Midnight (black, cat ears)', value: 'midnight' },
-      { label: 'Fuzz (spiky soot ball)', value: 'fuzz' }, { label: 'Blob (teal slime)', value: 'blob' }, { label: 'Cat (orange desk cat)', value: 'cat' }, { label: 'Ghost (floats)', value: 'ghost' }, { label: 'Retro (old monitor)', value: 'retro' }] },
+      { label: 'Fuzz (spiky soot ball)', value: 'fuzz' }, { label: 'Blob (teal slime)', value: 'blob' }, { label: 'Cat (orange desk cat)', value: 'cat' }, { label: 'Ghost (floats)', value: 'ghost' }, { label: 'Retro (old monitor)', value: 'retro' },
+      { label: 'Nova (star mage)', value: 'star' }, { label: 'Rift (sword hero)', value: 'blade' }, { label: 'Wyrm (dragon knight)', value: 'drake' }, { label: 'Coral (pirate captain)', value: 'captain' }, { label: 'Finn (shark deckhand)', value: 'shark' },
+      { label: 'Sir Waffle (breakfast hero)', value: 'waffle' }, { label: 'Pixel Pop (party helmet)', value: 'neon' }, { label: 'Sarge (soldier)', value: 'soldier' }, { label: 'Moss (leaf suit scout)', value: 'bush' }, { label: 'Bastion (shield operator)', value: 'shield' }, { label: 'Ping (drone scout)', value: 'drone' }] },
     verses: { id: 'verses', label: 'Verse of the day', description: 'Thingy sometimes shows a Bible verse in its thought bubble', type: SETTING_TYPES.BOOLEAN, value: true },
   };
   await DeskThing.initSettings(settings);

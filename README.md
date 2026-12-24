@@ -18,10 +18,12 @@ Got a Thingy as a gift? Click the link above to get `thingy.zip`. Do not unzip i
 - **Focus timer.** A focus and break timer that you control with the knob.
 - **A room that changes.** Live weather in the window, day and night, a new public-domain painting on the wall every 20 minutes, and decorations on holidays.
 - **Five looks.** 8-bit, 16-bit, 32-bit, 64-bit and HD. Each look has its own drawings.
-- **Eleven avatars.** Six colors of the robot, and Fuzz, Blob, Cat, Ghost and Retro.
+- **22 avatars.** Six colors of the robot, five small characters (Fuzz, Blob, Cat, Ghost, Retro), five anime heroes (Nova, Rift, Wyrm, Coral, Finn) and six game heroes (Sir Waffle, Pixel Pop, Sarge, Moss, Bastion, Ping).
 
 ![The five looks](docs/looks.png)
 ![The characters in each look](docs/characters.png)
+
+![The anime and game avatars](docs/heroes.png)
 
 ## See it move
 
